@@ -93,7 +93,7 @@ class MainActivity : Activity() {
         val start = actionLabel("ПОДКЛЮЧИТЬ ЧАСЫ")
         root.addView(start, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 12 })
         val log = readableText(
-            if (BridgeService.lines.isEmpty()) "Ожидание подключения.\\nНажмите кнопку выше." else BridgeService.lines.take(8).joinToString("\\n"),
+            if (BridgeService.lines.isEmpty()) "Ожидание подключения.\nНажмите кнопку выше." else BridgeService.lines.take(8).joinToString("\n"),
             14f
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -105,15 +105,15 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 20 })
         BridgeService.listener = {
             runOnUiThread {
-                log.text = BridgeService.lines.take(8).joinToString("\\n")
+                log.text = BridgeService.lines.take(8).joinToString("\n")
             }
         }
         start.setOnClickListener {
-            log.text = "Запускаю соединение…\\nИщу сопряжённые часы Xiaomi."
+            log.text = "Запускаю соединение…\nИщу сопряжённые часы Xiaomi."
             try {
                 startForegroundService(Intent(this, BridgeService::class.java))
             } catch (e: Exception) {
-                log.text = "Не удалось запустить мост.\\n${e.message ?: e.javaClass.simpleName}"
+                log.text = "Не удалось запустить мост.\n${e.message ?: e.javaClass.simpleName}"
             }
         }
         setContentView(root)
