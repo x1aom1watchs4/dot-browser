@@ -1,0 +1,109 @@
+<template>
+  <div class="root">
+    <div class="screen" if="{{mode === 'kb'}}">
+      <div class="dot"></div>
+      <text class="query">{{q || 'Поиск'}}</text>
+      <text class="small" onclick="showHistory">мои запросы</text>
+      <div class="row" for="{{(i, row) in rows}}">
+        <text class="key" for="{{(j, k) in row}}" onclick="type(k)">{{k}}</text>
+      </div>
+      <div class="row">
+        <text class="btn" onclick="lang">{{next}}</text>
+        <text class="btn wide" onclick="type(' ')">пробел</text>
+        <text class="btn" onclick="erase">стер</text>
+      </div>
+      <text class="btn go" onclick="search">Найти</text>
+    </div>
+    <div class="screen" else>
+      <text class="btn back" onclick="back">назад</text>
+      <text class="small">{{status}}</text>
+      <list class="list">
+        <list-item type="a" class="item" for="{{items}}" onclick="pick($item)">
+          <text class="title">{{$item.n}}</text>
+        </list-item>
+      </list>
+    </div>
+  </div>
+</template>
+<script>
+import interconnect from '@system.interconnect'
+import storage from '@system.storage'
+const L = {
+  ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбюъё'],
+  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+  num: ['1234567890', '-/:()&@"', '.,?!+=#%']
+}
+const ORDER = ['ru', 'en', 'num']
+const NAMES = { ru: 'рус', en: 'eng', num: '123' }
+export default {
+  private: { mode: 'kb', q: '', l: 0, rows: [], next: 'eng', items: [], status: '', results: [], history: [] },
+  onInit() {
+    this.layout()
+    this.conn = interconnect.instance()
+    this.conn.onmessage = (m) => this.receive(m.data)
+    storage.get({ key: 'h', success: (v) => { if (v) this.history = JSON.parse(v) } })
+  },
+  layout() {
+    this.rows = L[ORDER[this.l]].map((s) => s.split(''))
+    this.next = NAMES[ORDER[(this.l + 1) % 3]]
+  },
+  lang() { this.l = (this.l + 1) % 3; this.layout() },
+  type(k) { this.q += k },
+  erase() { this.q = this.q.slice(0, -1) },
+  search() {
+    const q = this.q.trim()
+    if (!q) return
+    this.history = [q].concat(this.history.filter((x) => x !== q)).slice(0, 15)
+    storage.set({ key: 'h', value: JSON.stringify(this.history) })
+    this.results = []
+    this.send({ t: 's', q: q }, 'results')
+  },
+  send(data, mode) {
+    this.mode = mode
+    this.items = []
+    this.status = 'загрузка…'
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => { this.status = 'нет ответа телефона' }, 35000)
+    this.conn.send({ data: data, fail: () => { this.status = 'нет связи с телефоном' } })
+  },
+  receive(raw) {
+    const d = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (this.mode === 'kb' || this.mode === 'history') return
+    if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
+    clearTimeout(this.timer)
+    this.status = d.t === 'e' ? d.m : ''
+    if (d.t === 's') { this.results = d.items; this.items = d.items }
+    if (d.t === 'p') this.items = (d.text.match(/[\s\S]{1,220}/g) || []).map((n) => ({ n: n }))
+  },
+  showHistory() {
+    this.mode = 'history'
+    this.status = 'мои запросы'
+    this.items = this.history.map((n) => ({ n: n, h: true }))
+  },
+  pick(it) {
+    if (it.h) { this.q = it.n; this.search() }
+    else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
+  },
+  back() {
+    clearTimeout(this.timer)
+    if (this.mode === 'page') { this.mode = 'results'; this.status = ''; this.items = this.results }
+    else this.mode = 'kb'
+  }
+}
+</script>
+<style>
+.root { width: 466px; height: 466px; background-color: #000000; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; }
+.dot { width: 14px; height: 14px; border-radius: 7px; background-color: #d71921; margin-top: 24px; }
+.query { width: 320px; height: 54px; text-align: center; font-size: 30px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+.small { font-size: 22px; color: #999999; height: 42px; }
+.row { justify-content: center; margin-bottom: 4px; }
+.key { width: 38px; height: 56px; margin: 0 1px; border-radius: 10px; background-color: #1b1b1b; color: #ffffff; font-size: 28px; text-align: center; }
+.btn { width: 90px; height: 52px; margin: 0 4px; border: 2px solid #555555; border-radius: 26px; color: #ffffff; font-size: 24px; text-align: center; }
+.wide { width: 170px; }
+.go { width: 160px; background-color: #d71921; border-color: #d71921; }
+.back { width: 130px; margin-top: 24px; }
+.list { width: 390px; height: 340px; }
+.item { padding: 14px; border-bottom: 2px solid #333333; }
+.title { width: 360px; font-size: 26px; color: #ffffff; }
+</style>
