@@ -19,8 +19,8 @@ jobs:
             exit 1
           fi
           mkdir -p sign
-          printf '%s\n' "$PRIVATE_PEM" > sign/private.pem
-          printf '%s\n' "$CERTIFICATE_PEM" > sign/certificate.pem
+          printf '%s\\n' "$PRIVATE_PEM" > sign/private.pem
+          printf '%s\\n' "$CERTIFICATE_PEM" > sign/certificate.pem
       - name: Проверка формата и соответствия ключей
         run: |
           set -euo pipefail
@@ -52,6 +52,13 @@ jobs:
       - name: Проверка файлов
         run: |
           for f in sign/private.pem sign/certificate.pem android/app/libs/xms-wearable-lib_1.4_release.aar; do test -s "$f" || { echo "::error::Нет или пустой файл $f"; exit 1; }; done
+      - name: Генерация точечных шрифтов
+        run: |
+          python3 -m pip install --user Pillow
+          python3 tools/generate_glyphs.py
+          test -s watch/src/common/glyphs/0410.png
+          test -s watch/src/common/glyphs/044F.png
+          test -s android/app/src/main/assets/glyphs/003F.png
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: RPK
@@ -60,6 +67,7 @@ jobs:
           cp sign/*.pem watch/sign/
           cp sign/*.pem watch/sign/release/
           cd watch && npm install && npm run release
+          test -n "$(find dist -maxdepth 1 -type f -name '*.rpk' -print -quit)" || { echo '::error::RPK не создан'; exit 1; }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -72,3 +80,11 @@ jobs:
         with: { name: RPK, path: watch/dist/*.rpk, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: APK, path: android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
+      - name: Архив исходников
+        run: |
+          zip -qr dot-browser-source.zip . \\
+            -x '.git/*' '*/node_modules/*' '*/build/*' 'watch/dist/*' \\
+               'sign/private.pem' 'sign/certificate.pem' 'watch/sign/*' \\
+               'android/app/app.p12' '*.pem' '*.p12' 'dot-browser-source.zip'
+      - uses: actions/upload-artifact@v4
+        with: { name: source-zip, path: dot-browser-source.zip, if-no-files-found: error }
