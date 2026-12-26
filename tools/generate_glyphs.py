@@ -14,6 +14,7 @@ CHARS = (
     " .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–⌫‹›"
 )
 FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
 ]
@@ -24,20 +25,20 @@ for folder in (WATCH, ANDROID):
     folder.mkdir(parents=True, exist_ok=True)
 
 def render(ch):
-    image = Image.new("RGBA", (40, 48), (0, 0, 0, 0))
+    image = Image.new("RGBA", (64, 72), (0, 0, 0, 0))
     if ch == " ":
         return image
     draw = ImageDraw.Draw(image)
-    size = 42
+    size = 60
     font = ImageFont.truetype(font_path, size)
     box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
-    while (box[2] - box[0] > 36 or box[3] - box[1] > 44) and size > 12:
+    while (box[2] - box[0] > 58 or box[3] - box[1] > 66) and size > 16:
         size -= 1
         font = ImageFont.truetype(font_path, size)
         box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
-    x = (40 - (box[2] - box[0])) // 2 - box[0]
-    y = (48 - (box[3] - box[1])) // 2 - box[1]
-    draw.text((x, y), ch, font=font, fill=(245, 247, 250, 255))
+    x = (64 - (box[2] - box[0])) // 2 - box[0]
+    y = (72 - (box[3] - box[1])) // 2 - box[1]
+    draw.text((x, y), ch, font=font, fill=(255, 255, 255, 255), stroke_width=1, stroke_fill=(255, 255, 255, 255))
     return image
 
 chars = set(CHARS) | {"?"}
