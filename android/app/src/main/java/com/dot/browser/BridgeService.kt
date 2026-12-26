@@ -49,7 +49,7 @@ class BridgeService : Service() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = false
-        web.settings.loadsImagesAutomatically = false
+        web.settings.loadsImagesAutomatically = true
         web.layout(0, 0, 1080, 1920)
     }
 
@@ -203,14 +203,27 @@ class BridgeService : Service() {
     private fun loadPage(url: String) {
         val request = ++seq
         val js = """(function(){
-          var links=[];
-          document.querySelectorAll('a[href]').forEach(function(a){
-            var name=(a.innerText||a.getAttribute('aria-label')||'').trim();
-            var href=a.href||'';
-            if(name.length>1 && /^https?:/.test(href) && links.length<12 && !/javascript:/.test(href))
-              links.push({n:name.slice(0,100),u:href.slice(0,500)});
+          var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
+          if(!root)return {t:'e',m:'Пустая страница'};
+          root.querySelectorAll('img,source,video').forEach(function(el){
+            var tag=el.tagName.toLowerCase();
+            if(tag==='img' && !el.getAttribute('src')){
+              var lazy=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
+              if(!lazy){
+                var set=el.getAttribute('srcset')||'';
+                lazy=set.split(',')[0].trim().split(/\\s+/)[0];
+              }
+              if(lazy)el.setAttribute('src',lazy);
+            }
+            ['src','poster'].forEach(function(k){
+              var v=el.getAttribute(k);
+              if(v){try{el.setAttribute(k,new URL(v,location.href).href)}catch(e){}}
+            });
           });
-          return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,1800),items:links};
+          root.querySelectorAll('a[href]').forEach(function(a){
+            try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
+          });
+          return {t:'h',url:location.href,title:document.title||'',html:root.outerHTML.slice(0,24000)};
         })()"""
         var scheduled = false
         fun extract() {
@@ -219,11 +232,15 @@ class BridgeService : Service() {
             web.evaluateJavascript(js) { raw ->
                 if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
-                if (result == null) error("Не удалось прочитать страницу") else send(result)
+                if (result == null) error("Не удалось прочитать HTML страницы")
+                else {
+                    send(result)
+                    log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                }
             }
         }
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1200) }
+            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1000) }
         }
         web.loadUrl(url)
         main.postDelayed({ extract() }, 18000)
