@@ -3,8 +3,10 @@ package com.dot.browser
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.Manifest
+import android.os.Build
 import android.graphics.*
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -19,7 +21,8 @@ private object DotGlyphs {
     private val cache = HashMap<String, Bitmap>()
     fun bitmap(context: Context, ch: Char): Bitmap? {
         val code = ch.code.toString(16).uppercase().padStart(4, '0')
-        val name = if (ch.isLetterOrDigit() || ch in " .,!?;:()[]{}<>+-=*/\\\\_@#$%&'\"№…—–") "$code.png" else "003F.png"
+        val supported = ch in 'А'..'Я' || ch in 'а'..'я' || ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch in "Ёё .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–"
+        val name = if (supported) "$code.png" else "003F.png"
         return cache[name] ?: runCatching {
             context.assets.open("glyphs/$name").use { BitmapFactory.decodeStream(it) }
         }.getOrNull()?.also { cache[name] = it }
@@ -102,6 +105,9 @@ class MainActivity : Activity() {
         super.onCreate(b)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 22)
+        }
         val verifyUrl = intent.getStringExtra("verify_url")
         if (!verifyUrl.isNullOrBlank()) {
             showVerification(verifyUrl)
