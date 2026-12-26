@@ -15,6 +15,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
+import android.graphics.drawable.GradientDrawable
 import kotlin.math.max
 
 private object DotGlyphs {
@@ -124,25 +126,54 @@ class MainActivity : Activity() {
         setPadding(28, 36, 28, 24)
     }
 
+    private fun readableText(value: String, size: Float): TextView = TextView(this).apply {
+        text = value
+        setTextColor(Color.WHITE)
+        textSize = size
+        typeface = android.graphics.Typeface.MONOSPACE
+        letterSpacing = 0.06f
+        gravity = Gravity.CENTER
+        setPadding(16, 12, 16, 12)
+    }
+
+    private fun actionLabel(value: String): TextView = readableText(value, 14f).apply {
+        minHeight = 56
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(230, 32, 42))
+            cornerRadius = 28f
+        }
+        isClickable = true
+        isFocusable = true
+    }
+
     private fun showHome() {
         val root = base()
-        root.addView(DotText(this, "DOT BROWSER"), LinearLayout.LayoutParams(-1, 150))
-        val start = DotButton(this, "ПОДКЛЮЧИТЬ ЧАСЫ", true)
-        root.addView(start, LinearLayout.LayoutParams(-1, 64).apply { topMargin = 24 })
-        start.setOnClickListener { startForegroundService(Intent(this, BridgeService::class.java)) }
-        val log = DotText(this, if (BridgeService.lines.isEmpty()) "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ\\nНАЖМИТЕ КНОПКУ ВЫШЕ" else BridgeService.lines.joinToString("\\n"))
-        connectionLog = log
+        root.addView(readableText("DOT BROWSER", 18f), LinearLayout.LayoutParams(-1, 76))
+        val start = actionLabel("ПОДКЛЮЧИТЬ ЧАСЫ")
+        root.addView(start, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 12 })
+        val log = readableText(
+            if (BridgeService.lines.isEmpty()) "Ожидание подключения.\\nНажмите кнопку выше." else BridgeService.lines.take(8).joinToString("\\n"),
+            14f
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            setLineSpacing(8f, 1f)
+        }
+        connectionLog = null
         root.addView(ScrollView(this).apply {
             isFillViewport = true
-            addView(log, -1, 520)
-        }, LinearLayout.LayoutParams(-1, 0, 1f))
-        BridgeService.listener = { runOnUiThread { log.value = BridgeService.lines.joinToString("\\n") } }
+            addView(log, -1, -2)
+        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 20 })
+        BridgeService.listener = {
+            runOnUiThread {
+                log.text = BridgeService.lines.take(8).joinToString("\\n")
+            }
+        }
         start.setOnClickListener {
-            log.value = "ЗАПУСК МОСТА\\nПОИСК ЧАСОВ XIAOMI..."
+            log.text = "Запускаю соединение…\\nИщу сопряжённые часы Xiaomi."
             try {
                 startForegroundService(Intent(this, BridgeService::class.java))
             } catch (e: Exception) {
-                log.value = "НЕ УДАЛОСЬ ЗАПУСТИТЬ\\n${e.message ?: e.javaClass.simpleName}"
+                log.text = "Не удалось запустить мост.\\n${e.message ?: e.javaClass.simpleName}"
             }
         }
         setContentView(root)
@@ -150,7 +181,7 @@ class MainActivity : Activity() {
 
     private fun showVerification(url: String) {
         val root = base()
-        root.addView(DotText(this, "ПРОВЕРЬТЕ СТРАНИЦУ НА ТЕЛЕФОНЕ"), LinearLayout.LayoutParams(-1, 90))
+        root.addView(readableText("ПРОВЕРЬТЕ GOOGLE НА ТЕЛЕФОНЕ", 16f), LinearLayout.LayoutParams(-1, 72))
         val web = WebView(this)
         challengeWeb = web
         CookieManager.getInstance().setAcceptCookie(true)
@@ -160,7 +191,7 @@ class MainActivity : Activity() {
         web.webChromeClient = WebChromeClient()
         web.loadUrl(url)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        val retry = DotButton(this, "ГОТОВО  ПОВТОРИТЬ", true)
+        val retry = actionLabel("ГОТОВО — ПОВТОРИТЬ ПОИСК")
         root.addView(retry, LinearLayout.LayoutParams(-1, 60).apply { topMargin = 12 })
         retry.setOnClickListener {
             CookieManager.getInstance().flush()
