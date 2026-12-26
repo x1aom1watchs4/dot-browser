@@ -14,7 +14,6 @@ CHARS = (
     " .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–⌫‹›"
 )
 FONT_CANDIDATES = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
 ]
@@ -25,21 +24,23 @@ for folder in (WATCH, ANDROID):
     folder.mkdir(parents=True, exist_ok=True)
 
 def render(ch):
-    image = Image.new("RGBA", (64, 72), (0, 0, 0, 0))
+    # Render at 4x, then downsample once for clean small watch glyphs.
+    width, height, scale = 48, 56, 4
+    image = Image.new("RGBA", (width * scale, height * scale), (0, 0, 0, 0))
     if ch == " ":
-        return image
+        return image.resize((width, height), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(image)
-    size = 60
+    size = 48 * scale
     font = ImageFont.truetype(font_path, size)
-    box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
-    while (box[2] - box[0] > 58 or box[3] - box[1] > 66) and size > 16:
-        size -= 1
+    box = draw.textbbox((0, 0), ch, font=font)
+    while (box[2] - box[0] > 44 * scale or box[3] - box[1] > 50 * scale) and size > 20 * scale:
+        size -= scale
         font = ImageFont.truetype(font_path, size)
-        box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
-    x = (64 - (box[2] - box[0])) // 2 - box[0]
-    y = (72 - (box[3] - box[1])) // 2 - box[1]
-    draw.text((x, y), ch, font=font, fill=(255, 255, 255, 255), stroke_width=1, stroke_fill=(255, 255, 255, 255))
-    return image
+        box = draw.textbbox((0, 0), ch, font=font)
+    x = ((width * scale - (box[2] - box[0])) // 2) - box[0]
+    y = ((height * scale - (box[3] - box[1])) // 2) - box[1]
+    draw.text((x, y), ch, font=font, fill=(255, 255, 255, 255))
+    return image.resize((width, height), Image.Resampling.LANCZOS)
 
 chars = set(CHARS) | {"?"}
 for ch in chars:
