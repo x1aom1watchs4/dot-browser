@@ -205,6 +205,13 @@ class BridgeService : Service() {
         val js = """(function(){
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
+          var title=document.title||location.hostname||'Сайт';
+          var icon='';
+          var iconNode=document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
+          if(iconNode&&iconNode.href)icon=iconNode.href;
+          if(!icon)icon=location.origin+'/favicon.ico';
+          var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
+          root.querySelectorAll('script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
             if(tag==='img' && !el.getAttribute('src')){
@@ -223,7 +230,7 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:document.title||'',html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,html:root.outerHTML.slice(0,24000)};
         })()"""
         var scheduled = false
         fun extract() {
