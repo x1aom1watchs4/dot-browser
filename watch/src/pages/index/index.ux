@@ -27,11 +27,24 @@
         <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="status"><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
-      <div class="content">
-        <div class="doc-row" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
+      <scroll class="content" if="{{mode === 'page'}}" scroll-y="true" bounces="true">
+        <div class="doc-row" for="{{(i, item) in items}}" onclick="pick(item)">
           <image class="doc-image" if="{{item.image}}" src="{{item.image}}"/>
           <div class="doc-text" if="{{item.lines}}">
             <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+          </div>
+        </div>
+      </scroll>
+      <div class="content" else>
+        <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
+          <div class="result-title heading-title" if="{{item.heading}}" for="{{(j, line) in item.lines}}">
+            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+          </div>
+          <div class="result-title" else for="{{(j, line) in item.lines}}">
+            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+          </div>
+          <div class="result-domain" if="{{item.domain}}">
+            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
       </div>
@@ -195,7 +208,7 @@ export default {
         rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22) })
       })
     }
-    const walk = (node) => {
+    const walkLinks = (node) => {\n      if (!node || !node.children) return\n      node.children.forEach((child) => {\n        if (child.tag === 'a' && child.attrs && child.attrs.href) {\n          const label = dotEngine.collectText(child).trim()\n          if (label) addText(label, false, child.attrs.href)\n        } else walkLinks(child)\n      })\n    }\n    const walk = (node) => {
       if (!node || !node.children) return
       node.children.forEach((child) => {
         if (child.tag === 'img' && child.attrs && child.attrs.src) {
@@ -205,7 +218,7 @@ export default {
           if (label) addText(label, false, child.attrs.href)
         } else if (/^(h[1-6]|p|li|figcaption|blockquote|pre)$/.test(child.tag)) {
           const label = dotEngine.collectText(child).trim()
-          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')
+          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')\n          walkLinks(child)
         } else {
           walk(child)
         }
