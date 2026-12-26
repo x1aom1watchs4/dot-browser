@@ -100,6 +100,7 @@ class DotButton(context: Context, private val label: String, private val red: Bo
 
 class MainActivity : Activity() {
     private var challengeWeb: WebView? = null
+    private var connectionLog: DotText? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -129,9 +130,21 @@ class MainActivity : Activity() {
         val start = DotButton(this, "ПОДКЛЮЧИТЬ ЧАСЫ", true)
         root.addView(start, LinearLayout.LayoutParams(-1, 64).apply { topMargin = 24 })
         start.setOnClickListener { startForegroundService(Intent(this, BridgeService::class.java)) }
-        val log = DotText(this, BridgeService.lines.joinToString("\\n"))
-        root.addView(ScrollView(this).apply { addView(log) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        val log = DotText(this, if (BridgeService.lines.isEmpty()) "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ\\nНАЖМИТЕ КНОПКУ ВЫШЕ" else BridgeService.lines.joinToString("\\n"))
+        connectionLog = log
+        root.addView(ScrollView(this).apply {
+            isFillViewport = true
+            addView(log, ScrollView.LayoutParams(-1, 520))
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
         BridgeService.listener = { runOnUiThread { log.value = BridgeService.lines.joinToString("\\n") } }
+        start.setOnClickListener {
+            log.value = "ЗАПУСК МОСТА\\nПОИСК ЧАСОВ XIAOMI..."
+            try {
+                startForegroundService(Intent(this, BridgeService::class.java))
+            } catch (e: Exception) {
+                log.value = "НЕ УДАЛОСЬ ЗАПУСТИТЬ\\n${e.message ?: e.javaClass.simpleName}"
+            }
+        }
         setContentView(root)
     }
 
