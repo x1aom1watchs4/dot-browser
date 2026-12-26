@@ -173,7 +173,7 @@ export default {
 .hint { height: 28px; margin-bottom: 5px; }
 .keyboard-row { height: 48px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
 .key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #444444; border-radius: 23px; align-items: center; justify-content: center; }
-.key-glyph { width: 24px; height: 30px; }
+.key-glyph { width: 30px; height: 36px; }
 .controls { height: 52px; flex-direction: row; justify-content: center; margin-top: 4px; }
 .pill { min-width: 48px; height: 48px; border: 1px solid #555555; border-radius: 24px; flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
 .button-glyph { width: 20px; height: 26px; }
