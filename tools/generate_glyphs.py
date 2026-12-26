@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ROOT / "watch/src/common/glyphs"
-ANDROID = ROOT / "android/app/src/main/assets/glyphs"
+ANDROID = ROOT / "android/app/src/main/assets/glyphs"\nWATCH_BLUE = ROOT / "watch/src/common/glyphs-blue"
 CHARS = r"""АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&'"№…—–⌫‹›"""
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -14,10 +14,10 @@ FONT_CANDIDATES = [
 font_path = next((p for p in FONT_CANDIDATES if Path(p).exists()), None)
 if not font_path:
     raise SystemExit("No Cyrillic-capable TTF font found")
-for folder in (WATCH, ANDROID):
+for folder in (WATCH, ANDROID, WATCH_BLUE):
     folder.mkdir(parents=True, exist_ok=True)
 
-def render(ch):
+def render(ch, color=(255, 255, 255, 255)):
     scale = 4
     height = 56
     font = ImageFont.truetype(font_path, 48 * scale)
@@ -32,7 +32,7 @@ def render(ch):
     image = Image.new("RGBA", (width, height * scale), (0, 0, 0, 0))
     x = pad - box[0]
     baseline = 44 * scale
-    ImageDraw.Draw(image).text((x, baseline), ch, font=font, fill=(255, 255, 255, 255), anchor="ls")
+    ImageDraw.Draw(image).text((x, baseline), ch, font=font, fill=color, anchor="ls")
     return image.resize((max(1, round(width / scale)), height), Image.Resampling.LANCZOS)
 
 chars = set(CHARS) | {"?"}
@@ -40,5 +40,5 @@ for ch in chars:
     name = f"{ord(ch):04X}.png"
     image = render(ch)
     image.save(WATCH / name, optimize=True)
-    image.save(ANDROID / name, optimize=True)
-print(f"Generated {len(chars)} baseline-aligned proportional glyphs.")
+    image.save(ANDROID / name, optimize=True)\n    render(ch, (66, 133, 244, 255)).save(WATCH_BLUE / name, optimize=True)
+print(f"Generated {len(chars)} baseline-aligned proportional glyphs (white and Google-blue).")
