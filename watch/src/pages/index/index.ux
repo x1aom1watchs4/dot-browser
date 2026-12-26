@@ -3,7 +3,7 @@
     <div class="screen" if="{{mode === 'kb'}}">
       <div class="accent"></div>
       <div class="glyph-line query"><image class="glyph" for="{{(i, g) in queryGlyphs}}" src="{{g}}"></image></div>
-      <div class="glyph-line hint"><image class="glyph small-glyph" for="{{(i, g) in historyLabel}}" src="{{g}}"></image></div>
+      <div class="glyph-line hint" onclick="showHistory"><image class="glyph small-glyph" for="{{(i, g) in historyLabel}}" src="{{g}}"></image></div>
       <div class="keyboard-row" for="{{(i, row) in rows}}">
         <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
           <image class="key-glyph" src="{{key.src}}"></image>
@@ -11,7 +11,9 @@
       </div>
       <div class="controls">
         <div class="pill" onclick="lang"><image class="button-glyph" src="{{nextGlyph}}"></image></div>
-        <div class="pill space" onclick="type(' ')"><image class="button-glyph" src="/common/glyphs/0020.png"></image></div>
+        <div class="pill space" onclick="type(' ')">
+          <image class="button-glyph" src="/common/glyphs/041F.png"></image><image class="button-glyph" src="/common/glyphs/0420.png"></image><image class="button-glyph" src="/common/glyphs/041E.png"></image><image class="button-glyph" src="/common/glyphs/0411.png"></image><image class="button-glyph" src="/common/glyphs/0415.png"></image><image class="button-glyph" src="/common/glyphs/041B.png"></image>
+        </div>
         <div class="pill" onclick="erase"><image class="button-glyph" src="/common/glyphs/0441.png"></image></div>
       </div>
       <div class="pill go" onclick="search"><image class="button-glyph" src="/common/glyphs/041D.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0439.png"></image><image class="button-glyph" src="/common/glyphs/0442.png"></image><image class="button-glyph" src="/common/glyphs/0438.png"></image></div>
@@ -46,6 +48,7 @@ const L = {
 }
 const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'ENG', en: '123', num: 'РУС' }
+const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–'
 export default {
   private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [] },
   onInit() {
@@ -57,6 +60,7 @@ export default {
     storage.get({ key: 'h', success: (v) => { if (v) this.history = JSON.parse(v) } })
   },
   code(ch) {
+    if (SUPPORTED.indexOf(ch) < 0) ch = '?'
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
@@ -77,10 +81,10 @@ export default {
       else line += (line ? ' ' : '') + word
     })
     if (line) lines.push(line)
-    return lines.map((v) => this.glyphs(v))
+    return lines
   },
   layout() {
-    this.rows = L[ORDER[this.l]].split ? L[ORDER[this.l]].split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })) : L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })))
+    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })))
     this.nextGlyph = '/common/glyphs/' + this.code(NAMES[ORDER[(this.l + 1) % 3]][0]) + '.png'
   },
   lang() { this.l = (this.l + 1) % 3; this.layout() },
@@ -106,12 +110,22 @@ export default {
   },
   setStatus(s) { this.status = s; this.statusGlyphs = this.glyphs(s) },
   displayItems(items) {
-    this.items = (items || []).map((it) => ({ n: it.n || '?', u: it.u || '', h: !!it.h, lines: this.makeLines(it.n || '?', 20) }))
+    if (this.mode === 'page') {
+      const text = items && items[0] ? items[0].n : '?'
+      const lines = this.makeLines(text, 20).map((v) => this.glyphs(v))
+      this.items = []
+      for (let i = 0; i < lines.length; i += 5) this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5) })
+    } else {
+      this.items = (items || []).map((it) => {
+        const title = String(it.n || '?').slice(0, 36)
+        return { n: title, u: it.u || '', h: !!it.h, lines: this.makeLines(title, 18).map((v) => this.glyphs(v)) }
+      })
+    }
     this.page = 0
     this.refreshPage()
   },
   refreshPage() {
-    const size = this.mode === 'page' ? 1 : 4
+    const size = this.mode === 'page' ? 1 : 3
     this.visibleItems = this.items.slice(this.page * size, this.page * size + size)
     this.pageLabel = this.glyphs((this.page + 1) + '/' + Math.max(1, Math.ceil(this.items.length / size)))
   },
@@ -123,7 +137,7 @@ export default {
     if (d.t === 'e') { this.setStatus(d.m || 'ОШИБКА'); return }
     this.setStatus('')
     if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
-    if (d.t === 'p') { this.displayItems([{ n: d.text || '?', u: '' }]) }
+    if (d.t === 'p') this.displayItems([{ n: d.text || '?', u: '' }])
   },
   showHistory() {
     this.mode = 'history'
@@ -135,7 +149,7 @@ export default {
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
   prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
-  nextPage() { if ((this.page + 1) * (this.mode === 'page' ? 1 : 4) < this.items.length) { this.page++; this.refreshPage() } },
+  nextPage() { const size = this.mode === 'page' ? 1 : 3; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
     if (this.mode === 'page') { this.mode = 'results'; this.displayItems(this.results); this.setStatus('') }
@@ -157,8 +171,8 @@ export default {
 .key-glyph { width: 24px; height: 30px; }
 .controls { height: 52px; flex-direction: row; justify-content: center; margin-top: 4px; }
 .pill { min-width: 48px; height: 48px; border: 1px solid #555555; border-radius: 24px; flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
-.button-glyph { width: 22px; height: 28px; }
-.space { width: 130px; }
+.button-glyph { width: 20px; height: 26px; }
+.space { width: 150px; }
 .go { width: 150px; height: 48px; border-color: #e6202a; margin-top: 8px; }
 .topbar { width: 400px; height: 64px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 42px; }
 .back { width: 110px; }
