@@ -7,11 +7,11 @@
  */
 
 const LIMITS = {
-  html: 160000,
-  nodes: 600,
-  depth: 24,
-  text: 12000,
-  css: 24000
+  html: 32000,
+  nodes: 400,
+  depth: 20,
+  text: 8000,
+  css: 8000
 }
 
 const VOID_TAGS = {
