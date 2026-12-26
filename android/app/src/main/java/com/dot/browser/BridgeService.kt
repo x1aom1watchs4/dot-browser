@@ -205,7 +205,16 @@ class BridgeService : Service() {
         val js = """(function(){
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
-          root.querySelectorAll('img[src],source[src],video[poster]').forEach(function(el){
+          root.querySelectorAll('img,source,video').forEach(function(el){
+            var tag=el.tagName.toLowerCase();
+            if(tag==='img' && !el.getAttribute('src')){
+              var lazy=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
+              if(!lazy){
+                var set=el.getAttribute('srcset')||'';
+                lazy=set.split(',')[0].trim().split(/\\s+/)[0];
+              }
+              if(lazy)el.setAttribute('src',lazy);
+            }
             ['src','poster'].forEach(function(k){
               var v=el.getAttribute(k);
               if(v){try{el.setAttribute(k,new URL(v,location.href).href)}catch(e){}}
