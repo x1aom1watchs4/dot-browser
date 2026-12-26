@@ -94,10 +94,10 @@ export default {
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
-  glyphs(s, boxW, boxH) {
+  glyphs(s, boxW, boxH, blue) {
     const widths = { ' ': 0.34, 'i': 0.28, 'l': 0.28, 'I': 0.32, 'j': 0.30, 'f': 0.36, 't': 0.38, 'r': 0.38, 'm': 0.88, 'w': 0.78, 'M': 0.86, 'W': 0.98, 'Ж': 0.92, 'Ш': 0.92, 'Щ': 0.94, 'М': 0.88, 'ж': 0.88, 'ш': 0.90, 'щ': 0.92, 'м': 0.82, 'ы': 0.78, 'ф': 0.78, 'ю': 0.86, 'ъ': 0.72, 'ы': 0.78, '№': 0.82, '.': 0.28, ',': 0.28, ':': 0.28, ';': 0.28, '!': 0.32, '|': 0.28, '(': 0.36, ')': 0.36, '[': 0.34, ']': 0.34, '-': 0.42, '_': 0.58 };
     const w = boxW || 21, h = boxH || 24;
-    return String(s || '').split('').map((ch) => ({ src: '/common/glyphs/' + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
+    return String(s || '').split('').map((ch) => ({ src: (blue ? '/common/glyphs-blue/' : '/common/glyphs/') + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
   },
   makeLines(s, width) {
     const words = String(s || '').replace(/\s+/g, ' ').split(' ')
@@ -208,7 +208,7 @@ export default {
       if (!value) return
       const max = heading ? 25 : 28
       this.makeLines(value, max).slice(0, 5).forEach((line) => {
-        rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22) })
+        rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, !!url) })
       })
     }
     const addLinksAndImages = (node) => {
@@ -255,7 +255,7 @@ export default {
       this.items = rows.slice(0, 240)
     }
     const title = String(d.title || d.url || 'САЙТ').replace(/^https?:\/\//, '').slice(0, 24)
-    this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17)
+    this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17, true)
     this.pageIcon = d.icon || ''
     this.page = 0
     this.refreshPage()
