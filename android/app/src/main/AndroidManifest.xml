@@ -8,6 +8,8 @@
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
-    <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="specialUse"/>
+    <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Maintains the Xiaomi watch browser connection while the phone screen is off"/>
+    </service>
   </application>
 </manifest>
