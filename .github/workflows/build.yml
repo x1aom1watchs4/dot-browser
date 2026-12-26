@@ -85,6 +85,6 @@ jobs:
           zip -qr dot-browser-source.zip . \\
             -x '.git/*' '*/node_modules/*' '*/build/*' 'watch/dist/*' \\
                'sign/private.pem' 'sign/certificate.pem' 'watch/sign/*' \\
-               'android/app/app.p12' '*.pem' '*.p12' 'dot-browser-source.zip'
+               'android/app/app.p12' 'android/app/libs/*.aar' '*.pem' '*.p12' 'dot-browser-source.zip'
       - uses: actions/upload-artifact@v4
         with: { name: source-zip, path: dot-browser-source.zip, if-no-files-found: error }
