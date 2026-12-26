@@ -132,7 +132,7 @@ function parse(html) {
   const stack = [root]
   let count = 0
   let textSize = 0
-  let dropDepth = 0
+  let dropping = ''
   const styleChunks = []
   const tokens = source.match(/<!--[\s\S]*?-->|<![^>]*>|<[^>]*>|[^<]+/g) || []
 
@@ -193,6 +193,17 @@ function parse(html) {
     if (!VOID_TAGS[tag] && stack.length < LIMITS.depth) stack.push(node)
   })
 
+  const rules = parseStylesheet(styleChunks.join('\\n'))
+  function styleTree(node) {
+    if (!node || !node.children) return
+    node.children.forEach(function (child) {
+      if (child.tag !== '#text') {
+        applyRules(child, rules)
+        styleTree(child)
+      }
+    })
+  }
+  styleTree(root)
   return { tree: root, stats: { nodes: count, text: textSize, truncated: source.length >= LIMITS.html } }
 }
 
