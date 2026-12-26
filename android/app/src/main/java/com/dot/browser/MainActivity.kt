@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         connectionLog = log
         root.addView(ScrollView(this).apply {
             isFillViewport = true
-            addView(log, ScrollView.LayoutParams(-1, 520))
+            addView(log, -1, 520)
         }, LinearLayout.LayoutParams(-1, 0, 1f))
         BridgeService.listener = { runOnUiThread { log.value = BridgeService.lines.joinToString("\\n") } }
         start.setOnClickListener {
