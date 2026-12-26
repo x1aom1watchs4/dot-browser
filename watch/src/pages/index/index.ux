@@ -208,7 +208,16 @@ export default {
         rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22) })
       })
     }
-    const walkLinks = (node) => {\n      if (!node || !node.children) return\n      node.children.forEach((child) => {\n        if (child.tag === 'a' && child.attrs && child.attrs.href) {\n          const label = dotEngine.collectText(child).trim()\n          if (label) addText(label, false, child.attrs.href)\n        } else walkLinks(child)\n      })\n    }\n    const walk = (node) => {
+    const walkLinks = (node) => {
+      if (!node || !node.children) return
+      node.children.forEach((child) => {
+        if (child.tag === 'a' && child.attrs && child.attrs.href) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, false, child.attrs.href)
+        } else walkLinks(child)
+      })
+    }
+    const walk = (node) => {
       if (!node || !node.children) return
       node.children.forEach((child) => {
         if (child.tag === 'img' && child.attrs && child.attrs.src) {
@@ -218,7 +227,8 @@ export default {
           if (label) addText(label, false, child.attrs.href)
         } else if (/^(h[1-6]|p|li|figcaption|blockquote|pre)$/.test(child.tag)) {
           const label = dotEngine.collectText(child).trim()
-          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')\n          walkLinks(child)
+          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')
+          walkLinks(child)
         } else {
           walk(child)
         }
