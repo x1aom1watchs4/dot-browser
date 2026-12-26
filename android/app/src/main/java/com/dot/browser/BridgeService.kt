@@ -211,7 +211,7 @@ class BridgeService : Service() {
           if(iconNode&&iconNode.href)icon=iconNode.href;
           if(!icon)icon=location.origin+'/favicon.ico';
           var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
-          root.querySelectorAll('script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
+          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
             if(tag==='img' && !el.getAttribute('src')){
@@ -230,7 +230,7 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
         })()"""
         fun extract(attempt: Int = 0) {
             if (request != seq) return
@@ -243,7 +243,7 @@ class BridgeService : Service() {
                 } else {
                     val textLength = result.optString("text").length
                     val htmlLength = result.optString("html").length
-                    if (textLength < 24 && htmlLength < 500 && attempt < 4) {
+                    if ((!result.optBoolean("ready") || textLength < 24) && attempt < 4) {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
                         send(result)
