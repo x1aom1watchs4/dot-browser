@@ -28,16 +28,10 @@
         <div class="status"><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
       <div class="content">
-        <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
-          <image class="page-image" if="{{item.image}}" src="{{item.image}}"/>
-          <div class="result-title heading-title" if="{{item.heading}}" for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-          </div>
-          <div class="result-title" else for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-          </div>
-          <div class="result-domain" if="{{item.domain}}">
-            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+        <div class="doc-row" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
+          <image class="doc-image" if="{{item.image}}" src="{{item.image}}"/>
+          <div class="doc-text" if="{{item.lines}}">
+            <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
       </div>
@@ -192,31 +186,40 @@ export default {
   },
   displayHtmlPage(d) {
     const parsed = dotEngine.parse(d.html || '')
-    const nodes = dotEngine.flatten(parsed.tree, [])
-    const cards = []
-    nodes.forEach((node) => {
-      if (node.tag === 'img' && node.attrs && node.attrs.src) {
-        cards.push({ n: node.attrs.alt || 'IMAGE', u: '', h: false, image: node.attrs.src, lines: this.makeLines(node.attrs.alt || 'IMAGE', 14).slice(0, 1).map((line) => this.glyphs(line)) })
-      } else if (node.tag === 'a' && node.attrs && node.attrs.href) {
-        const label = dotEngine.collectText(node).trim()
-        if (label) {
-          const url = node.attrs.href
-          const domain = url.split('://').pop().split('/')[0]
-          cards.push({ n: label, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(label, 14).slice(0, 2).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) })
-        }
-      } else if (/^(h[1-6]|p|li|figcaption)$/.test(node.tag)) {
-        const label = dotEngine.collectText(node).trim()
-        if (label) cards.push({ n: label, u: '', h: false, heading: /^h[1-3]$/.test(node.tag), lines: this.makeLines(label, 14).slice(0, 2).map((line) => this.glyphs(line, /^h[1-3]$/.test(node.tag) ? 25 : 21, /^h[1-3]$/.test(node.tag) ? 28 : 24)) })
-      }
-    })
-    if (!cards.length) {
-      const text = dotEngine.collectText(parsed.tree).trim()
-      this.makeLines(text, 42).slice(0, 18).forEach((line) => cards.push({ n: line, u: '', h: false, lines: [this.glyphs(line)] }))
+    const rows = []
+    const addText = (text, heading, url) => {
+      const value = String(text || '').replace(/\\s+/g, ' ').trim()
+      if (!value) return
+      const max = heading ? 30 : 38
+      this.makeLines(value, max).slice(0, 4).forEach((line) => {
+        rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22) })
+      })
     }
-    this.items = cards.slice(0, 90)
+    const walk = (node) => {
+      if (!node || !node.children) return
+      node.children.forEach((child) => {
+        if (child.tag === 'img' && child.attrs && child.attrs.src) {
+          rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+        } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, false, child.attrs.href)
+        } else if (/^(h[1-6]|p|li|figcaption|blockquote|pre)$/.test(child.tag)) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')
+        } else {
+          walk(child)
+        }
+      })
+    }
+    walk(parsed.tree)
+    if (!rows.length) {
+      const text = dotEngine.collectText(parsed.tree).trim()
+      this.makeLines(text, 38).slice(0, 80).forEach((line) => rows.push({ n: line, u: '', lines: this.glyphs(line, 19, 22) }))
+    }
+    this.items = rows.slice(0, 240)
     this.page = 0
     this.refreshPage()
-    this.setStatus(parsed.stats.truncated ? 'СТРАНИЦА ЧАСТИЧНО' : 'DOT ENGINE')
+    this.setStatus(parsed.stats.truncated ? 'ЧАСТИЧНО' : 'DOT ENGINE')
   },
   displayPage(d) {
     const lines = this.makeLines(d.text || '?', 14)
@@ -243,7 +246,7 @@ export default {
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
   prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
-  nextPage() { const size = 2; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
+  nextPage() { const size = 9; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
     if (this.mode === 'page') { if (this.results.length) { this.mode = 'results'; this.displayItems(this.results) } else { this.mode = 'kb' } this.setStatus('') }
@@ -270,8 +273,11 @@ export default {
 .topbar { width: 380px; height: 58px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 24px; }
 .back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; }
-.result { width: 366px; height: 132px; border: 1px solid #526782; border-radius: 18px; margin-bottom: 8px; padding: 6px 10px; flex-direction: column; justify-content: center; background-color: #1b2635; }
+.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; }
+.doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; }
+.doc-text { width: 350px; height: 27px; flex-direction: row; align-items: center; }
+.doc-glyph { height: 22px; margin-right: 0px; }
+.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; }
 .result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 21px; height: 24px; margin-right: 1px; }
 .result-domain { width: 344px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 15px; height: 17px; margin-right: 1px; }
 .pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
