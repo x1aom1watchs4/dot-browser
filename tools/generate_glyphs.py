@@ -26,8 +26,9 @@ if not font_path:
 
 # A 9x13 matrix gives letters enough structure to remain recognizable.
 COLS, ROWS = 9, 13
-CELL_W, CELL_H = 3.5, 3.0
-OUT_W, OUT_H = 36, 42
+# Wider cell spacing and smaller round pixels keep adjacent dots distinct.
+CELL_W, CELL_H = 4.0, 3.5
+OUT_W, OUT_H = 40, 48
 SUPERSAMPLE = 12
 font = ImageFont.truetype(font_path, 120)
 
@@ -63,8 +64,8 @@ def render(ch):
         for col in range(COLS):
             if sampled.getpixel((col, row)) >= 72:
                 cx = 2.0 + col * CELL_W
-                cy = 1.8 + row * CELL_H
-                radius = 1.35
+                cy = 2.0 + row * CELL_H
+                radius = 1.05
                 pixels.ellipse(
                     (cx - radius, cy - radius, cx + radius, cy + radius),
                     fill=(255, 255, 255, 255),
