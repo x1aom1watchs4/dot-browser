@@ -200,10 +200,10 @@ class BridgeService : Service() {
           document.querySelectorAll('a[href]').forEach(function(a){
             var name=(a.innerText||a.getAttribute('aria-label')||'').trim();
             var href=a.href||'';
-            if(name.length>1 && /^https?:/.test(href) && links.length<20 && !/javascript:/.test(href))
+            if(name.length>1 && /^https?:/.test(href) && links.length<12 && !/javascript:/.test(href))
               links.push({n:name.slice(0,100),u:href.slice(0,500)});
           });
-          return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,9000),items:links};
+          return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,1800),items:links};
         })()"""
         var scheduled = false
         fun extract() {
