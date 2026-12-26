@@ -2,46 +2,58 @@
   <div class="root">
     <div class="screen" if="{{mode === 'kb'}}">
       <div class="accent"></div>
-      <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}"/></div>
-      <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}"/></div>
+      <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+      <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       <div class="quick-row">
-        <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="pill quick" onclick="openGdz"><image class="button-image" for="{{(i, glyph) in gdzGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="pill quick" onclick="openGdz"><image class="button-image" for="{{(i, glyph) in gdzGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
       <div class="keyboard-row" for="{{(i, row) in rows}}">
         <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
-          <image class="key-image" for="{{(k, glyph) in key.glyphs}}" src="{{glyph.src}}"/>
+          <image class="key-image" for="{{(k, glyph) in key.glyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
         </div>
       </div>
       <div class="controls">
-        <div class="pill" onclick="lang"><image class="button-image" for="{{(i, glyph) in nextGlyph}}" src="{{glyph.src}}"/></div>
+        <div class="pill" onclick="lang"><image class="button-image" for="{{(i, glyph) in nextGlyph}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="pill space" onclick="type(' ')">
-          <image class="button-image" for="{{(i, glyph) in spaceGlyphs}}" src="{{glyph.src}}"/>
+          <image class="button-image" for="{{(i, glyph) in spaceGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
         </div>
-        <div class="pill" onclick="erase"><image class="button-image" for="{{(i, glyph) in eraseGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill" onclick="erase"><image class="button-image" for="{{(i, glyph) in eraseGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
-      <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}"/></div>
+      <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
     </div>
-    <div class="screen" else>
+    <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
       <div class="topbar">
-        <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="status"><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <image class="site-icon" if="{{mode === 'page' && pageIcon}}" src="{{pageIcon}}"/>
+        <div class="site-heading" if="{{mode === 'page'}}"><image class="site-title-glyph" for="{{(i, glyph) in pageTitleGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="status" else><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
-      <div class="content">
+      <scroll class="content document-content" if="{{mode === 'page'}}" scroll-y="true" bounces="true">
+        <div class="doc-row" for="{{(i, item) in items}}" onclick="pick(item)">
+          <image class="doc-image" if="{{item.image}}" src="{{item.image}}"/>
+          <div class="doc-text" if="{{item.lines}}">
+            <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+          </div>
+        </div>
+      </scroll>
+      <div class="content" else>
         <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
-          <image class="page-image" if="{{item.image}}" src="{{item.image}}"/>
-          <div class="result-title" for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}"/></div>
+          <div class="result-title heading-title" if="{{item.heading}}" for="{{(j, line) in item.lines}}">
+            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+          </div>
+          <div class="result-title" else for="{{(j, line) in item.lines}}">
+            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
           </div>
           <div class="result-domain" if="{{item.domain}}">
-            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}"/>
+            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
       </div>
-      <div class="pager">
-        <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}"/></div>
-        <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}"/></div>
+      <div class="pager" if="{{mode !== 'page'}}">
+        <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
     </div>
   </div>
@@ -53,13 +65,13 @@ import dotEngine from '../../common/dot-engine'
 const L = {
   ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбюъё'],
   en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-  num: ['1234567890', '-/:()&@"', '.,?!+=#%']
+  num: ['1234567890', '.,?!:;()—–', '@#%&+-=*/_"\'']
 }
 const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'RU', en: 'EN', num: '123' }
 const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [] },
+  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '' },
   onInit() {
     this.layout()
     this.queryGlyphs = this.glyphs('ПОИСК')
@@ -70,6 +82,7 @@ export default {
     this.eraseGlyphs = this.glyphs('⌫')
     this.searchGlyphs = this.glyphs('НАЙТИ')
     this.backGlyphs = this.glyphs('НАЗАД')
+    this.pageTitleGlyphs = this.glyphs('САЙТ')
     this.prevGlyphs = this.glyphs('‹')
     this.nextPageGlyphs = this.glyphs('›')
     this.conn = interconnect.instance()
@@ -81,7 +94,11 @@ export default {
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
-  glyphs(s) { return String(s || '').split('').map((ch) => ({ src: '/common/glyphs/' + this.code(ch) + '.png' })) },
+  glyphs(s, boxW, boxH, tone) {
+    const widths = { ' ': 0.34, 'i': 0.28, 'l': 0.28, 'I': 0.32, 'j': 0.30, 'f': 0.36, 't': 0.38, 'r': 0.38, 'm': 0.88, 'w': 0.78, 'M': 0.86, 'W': 0.98, 'Ж': 0.92, 'Ш': 0.92, 'Щ': 0.94, 'М': 0.88, 'ж': 0.88, 'ш': 0.90, 'щ': 0.92, 'м': 0.82, 'ы': 0.78, 'ф': 0.78, 'ю': 0.86, 'ъ': 0.72, 'ы': 0.78, '№': 0.82, '.': 0.28, ',': 0.28, ':': 0.28, ';': 0.28, '!': 0.32, '|': 0.28, '(': 0.36, ')': 0.36, '[': 0.34, ']': 0.34, '-': 0.42, '_': 0.58 };
+    const w = boxW || 21, h = boxH || 24;
+    return String(s || '').split('').map((ch) => ({ src: (tone === 'blue' ? '/common/glyphs-blue/' : (tone === 'dark' ? '/common/glyphs-dark/' : '/common/glyphs/')) + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
+  },
   makeLines(s, width) {
     const words = String(s || '').replace(/\s+/g, ' ').split(' ')
     const lines = []
@@ -99,7 +116,7 @@ export default {
     return lines
   },
   layout() {
-    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch) })))
+    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch, 28, 32) })))
     this.nextGlyph = this.glyphs(NAMES[ORDER[this.l]])
   },
   lang() {
@@ -146,14 +163,14 @@ export default {
         const title = String(it.n || '?').slice(0, 84)
         const url = String(it.u || '')
         const domain = url.split('://').pop().split('/')[0].slice(0, 34)
-        return { n: title, u: url, h: !!it.h, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 2).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19)) }
+        return { n: title, u: url, h: !!it.h, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 2).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) }
       })
     }
     this.page = 0
     this.refreshPage()
   },
   refreshPage() {
-    const size = this.mode === 'page' ? 1 : 3
+    const size = 2
     this.visibleItems = this.items.slice(this.page * size, this.page * size + size)
     this.pageLabel = this.glyphs((this.page + 1) + '/' + Math.max(1, Math.ceil(this.items.length / size)))
   },
@@ -162,7 +179,22 @@ export default {
     if (this.mode === 'kb' || this.mode === 'history') return
     if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
     clearTimeout(this.timer)
-    if (d.t === 'e') { this.setStatus(d.m || 'ОШИБКА'); return }
+    if (d.t === 'e') {
+      if (/проверьте телефон|google требует ручную проверку/i.test(d.m || '')) {
+        this.setStatus('ПРОВЕРЬТЕ ТЕЛЕФОН')
+        const help = 'Откройте Dot Browser на телефоне. Завершите проверку Google и нажмите ГОТОВО — ПОВТОРИТЬ ПОИСК.'
+        const lines = this.makeLines(help, 42)
+        this.items = []
+        for (let i = 0; i < lines.length; i += 5) {
+          this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5).map((line) => this.glyphs(line)) })
+        }
+        this.page = 0
+        this.refreshPage()
+      } else {
+        this.setStatus(d.m || 'ОШИБКА')
+      }
+      return
+    }
     this.setStatus('')
     if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
     if (d.t === 'p') this.displayPage(d)
@@ -170,31 +202,64 @@ export default {
   },
   displayHtmlPage(d) {
     const parsed = dotEngine.parse(d.html || '')
-    const nodes = dotEngine.flatten(parsed.tree, [])
-    const cards = []
-    nodes.forEach((node) => {
-      if (node.tag === 'img' && node.attrs && node.attrs.src) {
-        cards.push({ n: node.attrs.alt || 'IMAGE', u: '', h: false, image: node.attrs.src, lines: this.makeLines(node.attrs.alt || 'IMAGE', 14).slice(0, 2).map((line) => this.glyphs(line)) })
-      } else if (node.tag === 'a' && node.attrs && node.attrs.href) {
-        const label = dotEngine.collectText(node).trim()
-        if (label) {
-          const url = node.attrs.href
-          const domain = url.split('://').pop().split('/')[0]
-          cards.push({ n: label, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(label, 14).slice(0, 2).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19)) })
-        }
-      } else if (/^(h[1-6]|p|li|figcaption)$/.test(node.tag)) {
-        const label = dotEngine.collectText(node).trim()
-        if (label) cards.push({ n: label, u: '', h: false, lines: this.makeLines(label, 14).slice(0, 2).map((line) => this.glyphs(line)) })
-      }
-    })
-    if (!cards.length) {
-      const text = dotEngine.collectText(parsed.tree).trim()
-      this.makeLines(text, 42).slice(0, 18).forEach((line) => cards.push({ n: line, u: '', h: false, lines: [this.glyphs(line)] }))
+    const rows = []
+    const addText = (text, heading, url) => {
+      const value = String(text || '').replace(/\s+/g, ' ').trim()
+      if (!value) return
+      const max = heading ? 25 : 28
+      this.makeLines(value, max).slice(0, 5).forEach((line) => {
+        rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, url ? 'blue' : 'dark') })
+      })
     }
-    this.items = cards.slice(0, 90)
+    const addLinksAndImages = (node) => {
+      if (!node || !node.children) return
+      node.children.forEach((child) => {
+        if (child.tag === 'img' && child.attrs && child.attrs.src) {
+          rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+        } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, false, child.attrs.href)
+        } else {
+          addLinksAndImages(child)
+        }
+      })
+    }
+    const walk = (node) => {
+      if (!node || !node.children) return
+      node.children.forEach((child) => {
+        if (child.tag === '#text') {
+          const value = String(child.text || '').trim()
+          if (value) addText(value, false, '')
+        } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
+          rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+        } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, false, child.attrs.href)
+        } else if (/^(h[1-6]|p|li|figcaption|blockquote|pre)$/.test(child.tag)) {
+          const label = dotEngine.collectText(child).trim()
+          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')
+          addLinksAndImages(child)
+        } else {
+          walk(child)
+        }
+      })
+    }
+    walk(parsed.tree)
+    if (!rows.length && d.text) {
+      this.makeLines(d.text, 28).slice(0, 100).forEach((line) => addText(line, false, ''))
+    }
+    if (!rows.length) {
+      this.setStatus('НЕТ ТЕКСТА СТРАНИЦЫ')
+      this.items = [{ n: 'Сайт не передал содержимое. Попробуйте обновить страницу или открыть её на телефоне.', u: '', lines: this.glyphs('САЙТ НЕ ПЕРЕДАЛ СОДЕРЖИМОЕ', 18, 21, 'dark') }]
+    } else {
+      this.items = rows.slice(0, 240)
+    }
+    const title = String(d.title || d.url || 'САЙТ').replace(/^https?:\/\//, '').slice(0, 24)
+    this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17, 'blue')
+    this.pageIcon = d.icon || ''
     this.page = 0
     this.refreshPage()
-    this.setStatus(parsed.stats.truncated ? 'СТРАНИЦА ЧАСТИЧНО' : 'DOT ENGINE')
+    if (rows.length) this.setStatus(parsed.stats.truncated ? 'ЧАСТИЧНО' : 'СТРАНИЦА')
   },
   displayPage(d) {
     const lines = this.makeLines(d.text || '?', 14)
@@ -205,7 +270,7 @@ export default {
       const url = String(it.u || '')
       if (!title || !url) return
       const domain = url.split('://').pop().split('/')[0]
-      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19)) })
+      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) })
     })
     this.items = cards
     this.page = 0
@@ -221,7 +286,7 @@ export default {
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
   prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
-  nextPage() { const size = this.mode === 'page' ? 1 : 3; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
+  nextPage() { const size = 9; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
     if (this.mode === 'page') { if (this.results.length) { this.mode = 'results'; this.displayItems(this.results) } else { this.mode = 'kb' } this.setStatus('') }
@@ -239,20 +304,24 @@ export default {
 .quick { min-width: 126px; height: 36px; border-radius: 18px; background-color: #1d3552; border: 1px solid #527fb8; }
 .keyboard-row { height: 44px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
 .key { width: 36px; height: 42px; margin: 0 1px; border: 1px solid #50627a; border-radius: 12px; background-color: #202b3a; align-items: center; justify-content: center; }
-.key-image { width: 23px; height: 28px; }
+.key-image { width: 28px; height: 32px; }
 .controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 3px; }
 .pill { min-width: 46px; height: 40px; border: 1px solid #526782; border-radius: 14px; background-color: #202c3b; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
-.button-image { width: 20px; height: 25px; margin: 0 1px; } .inline-glyph { width: 15px; height: 19px; margin: 0 1px; }
+.button-image { width: 24px; height: 28px; margin: 0 1px; } .inline-glyph { width: 19px; height: 22px; margin: 0 1px; }
 .space { width: 138px; }
 .go { width: 156px; height: 42px; border-color: #83aee6; background-color: #315f98; margin-top: 6px; }
-.topbar { width: 380px; height: 58px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 24px; }
+.topbar { width: 390px; height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 20px; } .page-screen { background-color: #ffffff; } .page-screen .content { background-color: #ffffff; } .page-screen .back { background-color: #f1f3f4; border-color: #dadce0; } .site-icon { width: 26px; height: 26px; margin: 0 7px; border-radius: 6px; } .site-heading { flex: 1; height: 28px; flex-direction: row; align-items: center; overflow: hidden; } .site-title-glyph { height: 17px; margin-right: 0px; }
 .back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; }
-.result { width: 366px; height: 82px; border: 1px solid #526782; border-radius: 18px; margin-bottom: 8px; padding: 5px 10px; flex-direction: column; justify-content: center; background-color: #1b2635; }
-.result-title { width: 344px; height: 27px; flex-direction: row; align-items: center; } .glyph-line { height: 26px; flex-direction: row; align-items: center; } .result-glyph { width: 16px; height: 22px; margin-right: 1px; }
-.result-domain { width: 344px; height: 18px; flex-direction: row; align-items: center; } .domain-glyph { width: 11px; height: 15px; margin-right: 1px; }
+.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; } .document-content { height: 340px; }
+.doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
+.doc-text { width: 350px; height: 27px; flex-direction: row; align-items: center; }
+.doc-glyph { height: 22px; margin-right: 0px; }
+.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; }
+.result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 21px; height: 24px; margin-right: 1px; }
+.result-domain { width: 344px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 15px; height: 17px; margin-right: 1px; }
 .pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
-.page-image { width: 96px; height: 64px; margin-bottom: 4px; object-fit: contain; }
+.page-image { width: 104px; height: 68px; margin-bottom: 4px; object-fit: contain; border-radius: 8px; }
+.heading-title { height: 34px; } .heading-glyph { width: 25px; height: 28px; margin-right: 1px; }
 .page-label { height: 20px; flex-direction: row; align-items: center; justify-content: center; }
 </style>

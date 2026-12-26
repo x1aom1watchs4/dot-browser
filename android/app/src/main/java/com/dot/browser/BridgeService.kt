@@ -205,6 +205,13 @@ class BridgeService : Service() {
         val js = """(function(){
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
+          var title=document.title||location.hostname||'Сайт';
+          var icon='';
+          var iconNode=document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
+          if(iconNode&&iconNode.href)icon=iconNode.href;
+          if(!icon)icon=location.origin+'/favicon.ico';
+          var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
+          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
             if(tag==='img' && !el.getAttribute('src')){
@@ -223,27 +230,33 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:document.title||'',html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
         })()"""
-        var scheduled = false
-        fun extract() {
-            if (request != seq || scheduled) return
-            scheduled = true
+        fun extract(attempt: Int = 0) {
+            if (request != seq) return
             web.evaluateJavascript(js) { raw ->
                 if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
-                if (result == null) error("Не удалось прочитать HTML страницы")
-                else {
-                    send(result)
-                    log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                if (result == null) {
+                    if (attempt < 4) main.postDelayed({ extract(attempt + 1) }, 1400)
+                    else error("Не удалось прочитать HTML страницы")
+                } else {
+                    val textLength = result.optString("text").length
+                    val htmlLength = result.optString("html").length
+                    if ((!result.optBoolean("ready") || textLength < 24) && attempt < 4) {
+                        main.postDelayed({ extract(attempt + 1) }, 1400)
+                    } else {
+                        send(result)
+                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                    }
                 }
             }
         }
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1000) }
+            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1600) }
         }
         web.loadUrl(url)
-        main.postDelayed({ extract() }, 18000)
+        main.postDelayed({ extract(4) }, 12000)
     }
 
     private fun error(s: String) {
