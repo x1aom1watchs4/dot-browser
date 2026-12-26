@@ -64,7 +64,7 @@ def render(ch):
             if sampled.getpixel((col, row)) >= 72:
                 cx = 2.0 + col * CELL_W
                 cy = 1.8 + row * CELL_H
-                radius = 1.05
+                radius = 1.35
                 pixels.ellipse(
                     (cx - radius, cy - radius, cx + radius, cy + radius),
                     fill=(255, 255, 255, 255),
