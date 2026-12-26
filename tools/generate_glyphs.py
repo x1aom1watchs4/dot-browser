@@ -11,12 +11,11 @@ CHARS = (
     "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     "0123456789"
-    " .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–⌫"
+    " .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–⌫‹›"
 )
 FONT_CANDIDATES = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
 ]
 font_path = next((p for p in FONT_CANDIDATES if Path(p).exists()), None)
 if not font_path:
@@ -38,7 +37,7 @@ def render(ch):
         box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
     x = (40 - (box[2] - box[0])) // 2 - box[0]
     y = (48 - (box[3] - box[1])) // 2 - box[1]
-    draw.text((x, y), ch, font=font, fill=(255, 255, 255, 255))
+    draw.text((x, y), ch, font=font, fill=(32, 38, 47, 255))
     return image
 
 chars = set(CHARS) | {"?"}

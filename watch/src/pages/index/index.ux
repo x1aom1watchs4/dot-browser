@@ -54,13 +54,13 @@ const L = {
   num: ['1234567890', '-/:()&@"', '.,?!+=#%']
 }
 const ORDER = ['ru', 'en', 'num']
-const NAMES = { ru: 'ENG', en: '123', num: 'РУС' }
+const NAMES = { ru: 'RU', en: 'EN', num: '123' }
 const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
 export default {
   private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [] },
   onInit() {
     this.layout()
-    this.queryGlyphs = this.glyphs('Поиск')
+    this.queryGlyphs = this.glyphs('ПОИСК')
     this.historyLabel = this.glyphs('ИСТОРИЯ')
     this.telegramGlyphs = this.glyphs('TELEGRAM')
     this.gdzGlyphs = this.glyphs('ГДЗ')
@@ -98,13 +98,22 @@ export default {
   },
   layout() {
     this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch) })))
-    this.nextGlyph = this.glyphs(NAMES[ORDER[(this.l + 1) % 3]])
+    this.nextGlyph = this.glyphs(NAMES[ORDER[this.l]])
   },
-  lang() { this.l = (this.l + 1) % 3; this.layout() },
+  lang() {
+    this.l = (this.l + 1) % 3
+    this.layout()
+    const english = this.l === 1
+    this.historyLabel = this.glyphs(english ? 'HISTORY' : 'ИСТОРИЯ')
+    this.spaceGlyphs = this.glyphs(english ? 'SPACE' : 'ПРОБЕЛ')
+    this.searchGlyphs = this.glyphs(english ? 'SEARCH' : 'НАЙТИ')
+    this.backGlyphs = this.glyphs(english ? 'BACK' : 'НАЗАД')
+    if (!this.q) this.queryGlyphs = this.glyphs(english ? 'SEARCH' : 'ПОИСК')
+  },
   openTelegram() { this.send({ t: 'p', u: 'https://web.telegram.org/' }, 'page') },
   openGdz() { this.send({ t: 'p', u: 'https://gdz.ru/' }, 'page') },
   type(k) { this.q += k; this.queryGlyphs = this.glyphs(this.q) },
-  erase() { this.q = this.q.slice(0, -1); this.queryGlyphs = this.glyphs(this.q || 'Поиск') },
+  erase() { this.q = this.q.slice(0, -1); this.queryGlyphs = this.glyphs(this.q || (this.l === 1 ? 'SEARCH' : 'ПОИСК')) },
   search() {
     const q = this.q.trim()
     if (!q) return
@@ -190,28 +199,28 @@ export default {
 }
 </script>
 <style>
-.root { width: 466px; height: 466px; background-color: #07111c; border-radius: 233px; overflow: hidden; }
-.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #07111c; }
-.accent { width: 10px; height: 10px; border-radius: 5px; background-color: #e6202a; margin-top: 24px; }
-.query { width: 360px; height: 42px; margin-top: 2px; flex-direction: row; align-items: center; justify-content: center; }
-.hint { height: 24px; margin-bottom: 2px; flex-direction: row; align-items: center; justify-content: center; }
-.quick-row { height: 42px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
-.quick { min-width: 140px; height: 38px; border-radius: 19px; }
-.keyboard-row { height: 48px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
-.key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #607b91; border-radius: 23px; background-color: rgba(125, 175, 210, 0.20); align-items: center; justify-content: center; }
-.key-image { width: 22px; height: 30px; }
-.controls { height: 52px; flex-direction: row; justify-content: center; margin-top: 4px; }
-.pill { min-width: 48px; height: 48px; border: 1px solid #7893a8; border-radius: 24px; background-color: rgba(145, 190, 220, 0.18); flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
-.button-image { width: 18px; height: 24px; margin: 0 1px; } .inline-glyph { width: 14px; height: 18px; margin: 0 1px; }
-.space { width: 150px; }
-.go { width: 150px; height: 48px; border-color: #e6202a; margin-top: 8px; }
-.topbar { width: 400px; height: 64px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 42px; }
-.back { width: 110px; }
+.root { width: 466px; height: 466px; background-color: #f7f9fc; border-radius: 233px; overflow: hidden; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #f7f9fc; }
+.accent { width: 1px; height: 1px; margin-top: 10px; background-color: #f7f9fc; }
+.query { width: 350px; height: 36px; margin-top: 3px; border: 1px solid #d8e2f0; border-radius: 18px; background-color: #edf2fa; flex-direction: row; align-items: center; justify-content: center; }
+.hint { height: 18px; margin-top: 2px; margin-bottom: 2px; flex-direction: row; align-items: center; justify-content: center; }
+.quick-row { height: 36px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
+.quick { min-width: 126px; height: 34px; border-radius: 17px; background-color: #e8f0fe; border: 1px solid #d3e3fd; }
+.keyboard-row { height: 42px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
+.key { width: 34px; height: 40px; margin: 0 1px; border: 1px solid #d8e2f0; border-radius: 12px; background-color: #ffffff; align-items: center; justify-content: center; }
+.key-image { width: 18px; height: 24px; }
+.controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 2px; }
+.pill { min-width: 42px; height: 40px; border: 1px solid #d8e2f0; border-radius: 14px; background-color: #e8eef7; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
+.button-image { width: 17px; height: 22px; margin: 0 1px; } .inline-glyph { width: 13px; height: 17px; margin: 0 1px; }
+.space { width: 126px; }
+.go { width: 136px; height: 40px; border-color: #c2d7f7; background-color: #d3e3fd; margin-top: 5px; }
+.topbar { width: 380px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 26px; }
+.back { width: 100px; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 370px; height: 270px; flex-direction: column; overflow: hidden; }
-.result { width: 370px; height: 82px; border: 1px solid rgba(190, 220, 245, 0.34); border-radius: 12px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: rgba(120, 165, 200, 0.16); }
-.result-title { width: 350px; height: 30px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 15px; height: 22px; margin-right: 1px; }
-.result-domain { width: 350px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 10px; height: 14px; margin-right: 1px; }
-.pager { width: 300px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
+.content { width: 360px; height: 286px; flex-direction: column; overflow: hidden; }
+.result { width: 360px; height: 78px; border: 1px solid #dce3ed; border-radius: 16px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #ffffff; }
+.result-title { width: 340px; height: 30px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 14px; height: 20px; margin-right: 1px; }
+.result-domain { width: 340px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 9px; height: 13px; margin-right: 1px; }
+.pager { width: 280px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 3px; }
 .page-label { height: 20px; flex-direction: row; align-items: center; justify-content: center; }
 </style>
