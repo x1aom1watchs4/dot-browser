@@ -176,7 +176,7 @@ export default {
   nextPage() { const size = this.mode === 'page' ? 1 : 3; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
-    if (this.mode === 'page') { this.mode = 'results'; this.displayItems(this.results); this.setStatus('') }
+    if (this.mode === 'page') { if (this.results.length) { this.mode = 'results'; this.displayItems(this.results) } else { this.mode = 'kb' } this.setStatus('') }
     else this.mode = 'kb'
   }
 }
