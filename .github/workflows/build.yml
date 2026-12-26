@@ -19,8 +19,26 @@ jobs:
             exit 1
           fi
           mkdir -p sign
-          printf '%s\\n' "$PRIVATE_PEM" > sign/private.pem
-          printf '%s\\n' "$CERTIFICATE_PEM" > sign/certificate.pem
+          printf '%s\n' "$PRIVATE_PEM" > sign/private.pem
+          printf '%s\n' "$CERTIFICATE_PEM" > sign/certificate.pem
+      - name: Проверка формата и соответствия ключей
+        run: |
+          set -euo pipefail
+          if ! openssl pkey -in sign/private.pem -noout >/dev/null 2>&1; then
+            echo "::error::PRIVATE_PEM не распознан как поддерживаемый незашифрованный PEM private key"
+            exit 1
+          fi
+          if ! openssl x509 -in sign/certificate.pem -noout >/dev/null 2>&1; then
+            echo "::error::CERTIFICATE_PEM не распознан как PEM X.509 certificate"
+            exit 1
+          fi
+          openssl pkey -in sign/private.pem -pubout -out "$RUNNER_TEMP/private-public.pem" 2>/dev/null
+          openssl x509 -in sign/certificate.pem -pubkey -noout > "$RUNNER_TEMP/certificate-public.pem"
+          if ! cmp -s "$RUNNER_TEMP/private-public.pem" "$RUNNER_TEMP/certificate-public.pem"; then
+            echo "::error::PRIVATE_PEM и CERTIFICATE_PEM не являются парой"
+            exit 1
+          fi
+          echo "Ключ и сертификат распознаны; публичные части совпадают."
       - name: Загрузка Xiaomi Wearable SDK 1.4
         run: |
           set -euo pipefail
