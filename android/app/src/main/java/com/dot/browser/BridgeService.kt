@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Intent
 import android.net.Uri
 import android.os.*
+import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.xiaomi.xms.wearable.Wearable
@@ -13,30 +14,57 @@ import org.json.JSONObject
 
 class BridgeService : Service() {
     companion object {
+        const val ACTION_RETRY = "com.dot.browser.RETRY_SEARCH"
+        const val CHANNEL = "dot_browser_bridge"
         val lines = mutableListOf<String>()
         var listener: (() -> Unit)? = null
     }
+
     private val main = Handler(Looper.getMainLooper())
     private lateinit var web: WebView
     private var node: String? = null
     private var seq = 0
+    private var pendingQuery: String? = null
 
-    private fun log(s: String) { lines.add(0, s); if (lines.size > 50) lines.removeAt(50); listener?.invoke() }
+    private fun log(s: String) {
+        lines.add(0, s)
+        if (lines.size > 50) lines.removeAt(50)
+        listener?.invoke()
+    }
+
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel("b", "Мост", NotificationManager.IMPORTANCE_LOW))
-        startForeground(1, Notification.Builder(this, "b").setSmallIcon(R.drawable.logo).setContentTitle("Мост для часов работает").build())
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Мост", NotificationManager.IMPORTANCE_DEFAULT))
+        startForeground(1, Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.logo)
+            .setContentTitle("Dot Browser")
+            .setContentText("Мост для часов работает")
+            .setOngoing(true)
+            .build())
+        CookieManager.getInstance().setAcceptCookie(true)
         web = WebView(applicationContext)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = false
+        web.settings.loadsImagesAutomatically = false
         web.layout(0, 0, 1080, 1920)
     }
 
-    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { if (node == null) connect(); return START_STICKY }
+    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+        if (i?.action == ACTION_RETRY) {
+            val q = pendingQuery
+            pendingQuery = null
+            if (q != null) {
+                CookieManager.getInstance().flush()
+                log("Повторный поиск Google")
+                searchGoogle(q)
+            }
+        } else if (node == null) connect()
+        return START_STICKY
+    }
 
     private fun connect() {
         Wearable.getNodeApi(this).connectedNodes.addOnSuccessListener { nodes ->
@@ -58,42 +86,141 @@ class BridgeService : Service() {
 
     private fun handle(msg: String) {
         val m = runCatching { JSONObject(msg) }.getOrNull() ?: return
-        if (m.optString("t") == "s") {
-            val q = m.optString("q")
-            log("Запрос: $q")
-            load("https://www.google.com/search?hl=ru&q=" + Uri.encode(q), """(function(){
-                var a=[];document.querySelectorAll('a h3').forEach(function(h){
-                var l=h.closest('a');if(a.length<8)a.push({n:h.innerText.slice(0,90),u:l.href.slice(0,500)})});
-                return {t:'s',items:a}})()""")
-        } else {
-            val u = m.optString("u")
-            if (!u.startsWith("http")) return
-            log("Страница: $u")
-            load(u, "(function(){return {t:'p',text:document.body.innerText.slice(0,3000)}})()")
+        when (m.optString("t")) {
+            "s" -> {
+                val q = m.optString("q").trim()
+                if (q.isNotEmpty()) {
+                    pendingQuery = q
+                    log("Запрос: $q")
+                    searchGoogle(q)
+                }
+            }
+            "p" -> {
+                val u = m.optString("u")
+                if (u.startsWith("https://") || u.startsWith("http://")) {
+                    log("Страница: $u")
+                    loadPage(u)
+                }
+            }
         }
     }
 
-    private fun error(s: String) { log(s); send(JSONObject().put("t", "e").put("m", s)) }
+    private fun searchGoogle(q: String) {
+        val url = "https://www.google.com/search?hl=ru&q=" + Uri.encode(q)
+        val js = """(function(){
+          var body=(document.body&&document.body.innerText||'').toLowerCase();
+          var challenge=/unusual traffic|automated queries|before you continue|our systems have detected|recaptcha|not a robot|consent.google.com|прежде чем продолжить|подтвердите, что вы не робот/.test(body) ||
+            location.hostname.indexOf('consent.google.')>=0 ||
+            !!document.querySelector('form[action*="sorry"],#captcha-form,iframe[src*="recaptcha"]');
+          var a=[];
+          document.querySelectorAll('a h3').forEach(function(h){
+            var l=h.closest('a'); if(l&&a.length<8)a.push({n:(h.innerText||'').slice(0,100),u:(l.href||'').slice(0,500)});
+          });
+          return {t:'s',items:a,challenge:challenge};
+        })()"""
+        loadSearchUrl(url, js, q, false)
+    }
 
-    private fun load(url: String, js: String) {
-        val s = ++seq
-        var done = false
+    private fun searchDuckDuckGo(q: String) {
+        log("Google не вернул результаты — поиск DuckDuckGo")
+        val url = "https://html.duckduckgo.com/html/?q=" + Uri.encode(q)
+        val js = """(function(){
+          var a=[];
+          document.querySelectorAll('a.result__a').forEach(function(l){
+            if(a.length<8)a.push({n:(l.innerText||'').slice(0,100),u:(l.href||'').slice(0,500)});
+          });
+          return {t:'s',items:a,challenge:false};
+        })()"""
+        loadSearchUrl(url, js, q, true)
+    }
+
+    private fun loadSearchUrl(url: String, js: String, q: String, isFallback: Boolean) {
+        val request = ++seq
         var scheduled = false
         fun extract() {
-            if (s != seq || done) return
-            done = true
-            web.evaluateJavascript(js) { r ->
-                val o = runCatching { JSONObject(r) }.getOrNull()
-                if (o == null || o.optJSONArray("items")?.length() == 0) error("Пусто: возможно, Google просит капчу")
-                else send(o)
+            if (request != seq || scheduled) return
+            scheduled = true
+            web.evaluateJavascript(js) { raw ->
+                if (request != seq) return@evaluateJavascript
+                val result = runCatching { JSONObject(raw) }.getOrNull()
+                if (result == null) {
+                    if (!isFallback) searchDuckDuckGo(q) else error("Не удалось прочитать результаты")
+                    return@evaluateJavascript
+                }
+                if (result.optBoolean("challenge")) {
+                    pendingQuery = q
+                    val current = web.url ?: url
+                    log("Google требует ручную проверку")
+                    send(JSONObject().put("t", "e").put("m", "Проверьте телефон"))
+                    showVerificationNotification(current)
+                    return@evaluateJavascript
+                }
+                val items = result.optJSONArray("items")
+                if ((items == null || items.length() == 0) && !isFallback) {
+                    searchDuckDuckGo(q)
+                } else if (items == null || items.length() == 0) {
+                    error("Результатов не найдено")
+                } else {
+                    pendingQuery = null
+                    send(result)
+                    log(if (isFallback) "Результаты DuckDuckGo получены" else "Результаты Google получены")
+                }
             }
         }
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView?, u: String?) {
-                if (!scheduled) { scheduled = true; main.postDelayed({ extract() }, 1500) }
+                main.postDelayed({ extract() }, 1400)
             }
         }
         web.loadUrl(url)
-        main.postDelayed({ extract() }, 20000)
+        main.postDelayed({ extract() }, 18000)
+    }
+
+    private fun showVerificationNotification(url: String) {
+        val intent = Intent(this, MainActivity::class.java)
+            .putExtra("verify_url", url)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pending = PendingIntent.getActivity(this, 77, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.logo)
+            .setContentTitle("Dot Browser: проверьте телефон")
+            .setContentText("Завершите проверку Google в WebView и нажмите «Готово»")
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(77, notification)
+    }
+
+    private fun loadPage(url: String) {
+        val request = ++seq
+        val js = """(function(){return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,12000)}})()"""
+        var scheduled = false
+        fun extract() {
+            if (request != seq || scheduled) return
+            scheduled = true
+            web.evaluateJavascript(js) { raw ->
+                if (request != seq) return@evaluateJavascript
+                val result = runCatching { JSONObject(raw) }.getOrNull()
+                if (result == null) error("Не удалось прочитать страницу") else send(result)
+            }
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1200) }
+        }
+        web.loadUrl(url)
+        main.postDelayed({ extract() }, 18000)
+    }
+
+    private fun error(s: String) {
+        log(s)
+        send(JSONObject().put("t", "e").put("m", s))
+    }
+
+    override fun onDestroy() {
+        if (::web.isInitialized) {
+            web.stopLoading()
+            web.destroy()
+        }
+        super.onDestroy()
     }
 }
