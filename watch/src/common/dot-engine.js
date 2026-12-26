@@ -173,6 +173,7 @@ function parse(html) {
     const open = token.match(/^<\s*([a-z0-9:-]+)([\s\S]*?)>$/i)
     if (!open) return
     const tag = open[1].toLowerCase()
+    if (tag === 'embed') return
     if (DROP_TAGS[tag]) { dropping = tag; return }
     if (tag === 'style') { dropping = 'style'; return }
     if (!ALLOWED_TAGS[tag]) return
