@@ -1,0 +1,47 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Подготовка ключей подписи
+        env:
+          PRIVATE_PEM: ${{ secrets.PRIVATE_PEM }}
+          CERTIFICATE_PEM: ${{ secrets.CERTIFICATE_PEM }}
+        run: |
+          if [ -z "$PRIVATE_PEM" ]; then
+            echo "::error::GitHub Secret PRIVATE_PEM не задан или пуст"
+            exit 1
+          fi
+          if [ -z "$CERTIFICATE_PEM" ]; then
+            echo "::error::GitHub Secret CERTIFICATE_PEM не задан или пуст"
+            exit 1
+          fi
+          mkdir -p sign
+          printf '%s\n' "$PRIVATE_PEM" > sign/private.pem
+          printf '%s\n' "$CERTIFICATE_PEM" > sign/certificate.pem
+      - name: Проверка файлов
+        run: |
+          for f in sign/private.pem sign/certificate.pem; do test -f $f || { echo "::error::Нет $f"; exit 1; }; done
+          ls android/app/libs/*.aar || { echo "::error::Нет xms-wearable .aar в android/app/libs"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: RPK
+        run: |
+          mkdir -p watch/sign/release
+          cp sign/*.pem watch/sign/
+          cp sign/*.pem watch/sign/release/
+          cd watch && npm install && npm run release
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: APK (тем же ключом, что и RPK)
+        run: |
+          openssl pkcs12 -export -inkey sign/private.pem -in sign/certificate.pem -name app -passout pass:android -out android/app/app.p12
+          gradle -p android assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: RPK, path: watch/dist/*.rpk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: APK, path: android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
