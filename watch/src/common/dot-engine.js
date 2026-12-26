@@ -134,7 +134,7 @@ function parse(html) {
   let textSize = 0
   let dropping = ''
   const styleChunks = []
-  const tokens = source.match(/<!--[\\s\\S]*?-->|<![^>]*>|<[^>]*>|[^<]+/g) || []
+  const tokens = source.match(/<!--[\s\S]*?-->|<![^>]*>|<[^>]*>|[^<]+/g) || []
 
   tokens.forEach(function (token) {
     if (count >= LIMITS.nodes || textSize >= LIMITS.text) return
@@ -142,13 +142,13 @@ function parse(html) {
 
     if (dropping) {
       if (dropping === 'style' && token.charAt(0) !== '<') styleChunks.push(token)
-      const closeDrop = new RegExp('^<\\\\/\\\\s*' + dropping + '(?:\\\\s|>)', 'i')
+      const closeDrop = new RegExp('^<\\/\\s*' + dropping + '(?:\\s|>)', 'i')
       if (closeDrop.test(token)) dropping = ''
       return
     }
 
-    if (/^<\\//.test(token)) {
-      const close = token.match(/^<\\/\\s*([a-z0-9:-]+)/i)
+    if (/^<\//.test(token)) {
+      const close = token.match(/^<\/\s*([a-z0-9:-]+)/i)
       if (!close) return
       const tag = close[1].toLowerCase()
       for (let i = stack.length - 1; i > 0; i--) {
@@ -161,7 +161,7 @@ function parse(html) {
     }
 
     if (token.charAt(0) !== '<') {
-      const value = decodeEntities(token).replace(/\\s+/g, ' ')
+      const value = decodeEntities(token).replace(/\s+/g, ' ')
       if (!value.trim()) return
       const clipped = value.slice(0, LIMITS.text - textSize)
       textSize += clipped.length
@@ -170,7 +170,7 @@ function parse(html) {
       return
     }
 
-    const open = token.match(/^<\\s*([a-z0-9:-]+)([\\s\\S]*?)>$/i)
+    const open = token.match(/^<\s*([a-z0-9:-]+)([\s\S]*?)>$/i)
     if (!open) return
     const tag = open[1].toLowerCase()
     if (DROP_TAGS[tag]) { dropping = tag; return }
@@ -191,7 +191,7 @@ function parse(html) {
     if (!VOID_TAGS[tag] && stack.length < LIMITS.depth) stack.push(node)
   })
 
-  const rules = parseStylesheet(styleChunks.join('\\n'))
+  const rules = parseStylesheet(styleChunks.join('\n'))
   function styleTree(node) {
     if (!node || !node.children) return
     node.children.forEach(function (child) {
