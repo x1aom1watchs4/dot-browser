@@ -19,8 +19,8 @@ jobs:
             exit 1
           fi
           mkdir -p sign
-          printf '%s\\n' "$PRIVATE_PEM" > sign/private.pem
-          printf '%s\\n' "$CERTIFICATE_PEM" > sign/certificate.pem
+          printf '%s\n' "$PRIVATE_PEM" > sign/private.pem
+          printf '%s\n' "$CERTIFICATE_PEM" > sign/certificate.pem
       - name: Проверка формата и соответствия ключей
         run: |
           set -euo pipefail
@@ -82,9 +82,9 @@ jobs:
         with: { name: APK, path: android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
       - name: Архив исходников
         run: |
-          zip -qr dot-browser-source.zip . \\
-            -x '.git/*' '*/node_modules/*' '*/build/*' 'watch/dist/*' \\
-               'sign/private.pem' 'sign/certificate.pem' 'watch/sign/*' \\
+          zip -qr dot-browser-source.zip . \
+            -x '.git/*' '*/node_modules/*' '*/build/*' 'watch/dist/*' \
+               'sign/private.pem' 'sign/certificate.pem' 'watch/sign/*' \
                'android/app/app.p12' 'android/app/libs/*.aar' '*.pem' '*.p12' 'dot-browser-source.zip'
       - uses: actions/upload-artifact@v4
         with: { name: source-zip, path: dot-browser-source.zip, if-no-files-found: error }
