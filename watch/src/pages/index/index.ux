@@ -2,7 +2,7 @@
   <div class="root">
     <div class="screen" if="{{mode === 'kb'}}">
       <div class="accent"></div>
-      <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}"/></div>
+      <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}"/></div>
       <div class="quick-row">
         <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}"/></div>
@@ -84,7 +84,11 @@ export default {
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
-  glyphs(s) { return String(s || '').split('').map((ch) => ({ src: '/common/glyphs/' + this.code(ch) + '.png' })) },
+  glyphs(s, boxW, boxH) {
+    const widths = { ' ': 0.34, 'i': 0.28, 'l': 0.28, 'I': 0.32, 'j': 0.30, 'f': 0.36, 't': 0.38, 'r': 0.38, 'm': 0.88, 'w': 0.78, 'M': 0.86, 'W': 0.98, 'Ж': 0.92, 'Ш': 0.92, 'Щ': 0.94, 'М': 0.88, 'ж': 0.88, 'ш': 0.90, 'щ': 0.92, 'м': 0.82, 'ы': 0.78, 'ф': 0.78, 'ю': 0.86, 'ъ': 0.72, 'ы': 0.78, '№': 0.82, '.': 0.28, ',': 0.28, ':': 0.28, ';': 0.28, '!': 0.32, '|': 0.28, '(': 0.36, ')': 0.36, '[': 0.34, ']': 0.34, '-': 0.42, '_': 0.58 };
+    const w = boxW || 21, h = boxH || 24;
+    return String(s || '').split('').map((ch) => ({ src: '/common/glyphs/' + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
+  },
   makeLines(s, width) {
     const words = String(s || '').replace(/\s+/g, ' ').split(' ')
     const lines = []
