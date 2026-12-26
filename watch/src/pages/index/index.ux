@@ -25,8 +25,11 @@
       </div>
       <div class="content">
         <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
-          <div class="glyph-line" for="{{(j, line) in item.lines}}">
+          <div class="result-title" for="{{(j, line) in item.lines}}">
             <image class="glyph" for="{{(k, g) in line}}" src="{{g}}"></image>
+          </div>
+          <div class="result-domain" if="{{item.domain}}">
+            <image class="small-glyph" for="{{(k, g) in item.domainGlyphs}}" src="{{g}}"></image>
           </div>
         </div>
       </div>
@@ -112,13 +115,15 @@ export default {
   displayItems(items) {
     if (this.mode === 'page') {
       const text = items && items[0] ? items[0].n : '?'
-      const lines = this.makeLines(text, 20).map((v) => this.glyphs(v))
+      const lines = this.makeLines(text, 14).map((v) => this.glyphs(v))
       this.items = []
       for (let i = 0; i < lines.length; i += 5) this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5) })
     } else {
       this.items = (items || []).map((it) => {
-        const title = String(it.n || '?').slice(0, 36)
-        return { n: title, u: it.u || '', h: !!it.h, lines: this.makeLines(title, 18).map((v) => this.glyphs(v)) }
+        const title = String(it.n || '?').slice(0, 84)
+        const url = String(it.u || '')
+        const domain = url.replace(/^https?:\\/\\//, '').split('/')[0].slice(0, 34)
+        return { n: title, u: url, h: !!it.h, domain: domain, domainGlyphs: this.glyphs(domain), lines: this.makeLines(title, 14).slice(0, 2).map((v) => this.glyphs(v)) }
       })
     }
     this.page = 0
@@ -161,10 +166,10 @@ export default {
 .root { width: 466px; height: 466px; background-color: #000000; border-radius: 233px; overflow: hidden; }
 .screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #000000; }
 .accent { width: 10px; height: 10px; border-radius: 5px; background-color: #e6202a; margin-top: 24px; }
-.glyph-line { height: 42px; flex-direction: row; align-items: center; justify-content: center; }
-.glyph { width: 32px; height: 40px; }
-.small-glyph { width: 24px; height: 30px; }
-.query { width: 420px; height: 46px; margin-top: 2px; }
+.glyph-line { height: 36px; flex-direction: row; align-items: center; justify-content: center; }
+.glyph { width: 24px; height: 31px; }
+.small-glyph { width: 18px; height: 23px; }
+.query { width: 360px; height: 40px; margin-top: 2px; }
 .hint { height: 28px; margin-bottom: 5px; }
 .keyboard-row { height: 48px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
 .key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #444444; border-radius: 23px; align-items: center; justify-content: center; }
@@ -177,7 +182,9 @@ export default {
 .topbar { width: 400px; height: 64px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 42px; }
 .back { width: 110px; }
 .status { flex: 1; }
-.content { width: 390px; height: 270px; flex-direction: column; overflow: hidden; }
-.result { width: 390px; min-height: 54px; border-bottom: 1px solid #333333; justify-content: center; }
+.content { width: 370px; height: 270px; flex-direction: column; overflow: hidden; }
+.result { width: 370px; height: 82px; border: 1px solid #303030; border-radius: 12px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #080808; }
+.result-title { width: 350px; height: 34px; flex-direction: row; align-items: center; justify-content: flex-start; }
+.result-domain { width: 350px; height: 25px; flex-direction: row; align-items: center; justify-content: flex-start; opacity: 0.62; }
 .pager { width: 300px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
 </style>
