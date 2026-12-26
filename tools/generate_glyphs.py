@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate crisp, solid PNG character glyphs for the round watch UI."""
+"""Generate baseline-aligned, tightly cropped PNG glyphs for the round watch UI."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -11,7 +11,7 @@ CHARS = (
     "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     "0123456789"
-    " .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–⌫‹›"
+    " .,!?;:()[]{}<>+-=*/\\_@#$%&'\\"№…—–⌫‹›"
 )
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -24,23 +24,23 @@ for folder in (WATCH, ANDROID):
     folder.mkdir(parents=True, exist_ok=True)
 
 def render(ch):
-    # Render at 4x, then downsample once for clean small watch glyphs.
-    width, height, scale = 48, 56, 4
-    image = Image.new("RGBA", (width * scale, height * scale), (0, 0, 0, 0))
+    scale = 4
+    height = 56
+    font = ImageFont.truetype(font_path, 48 * scale)
     if ch == " ":
-        return image.resize((width, height), Image.Resampling.LANCZOS)
-    draw = ImageDraw.Draw(image)
-    size = 48 * scale
-    font = ImageFont.truetype(font_path, size)
-    box = draw.textbbox((0, 0), ch, font=font)
-    while (box[2] - box[0] > 44 * scale or box[3] - box[1] > 50 * scale) and size > 20 * scale:
-        size -= scale
-        font = ImageFont.truetype(font_path, size)
-        box = draw.textbbox((0, 0), ch, font=font)
-    x = ((width * scale - (box[2] - box[0])) // 2) - box[0]
-    y = ((height * scale - (box[3] - box[1])) // 2) - box[1]
-    draw.text((x, y), ch, font=font, fill=(255, 255, 255, 255))
-    return image.resize((width, height), Image.Resampling.LANCZOS)
+        return Image.new("RGBA", (18, height, scale * 4), (0, 0, 0, 0))
+    probe = Image.new("RGBA", (256, height * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(probe)
+    box = draw.textbbox((0, 0), ch, font=font, anchor="ls")
+    advance = max(1, int(round(font.getlength(ch))))
+    pad = 3 * scale
+    width = advance + pad * 2
+    image = Image.new("RGBA", (width, height * scale), (0, 0, 0, 0))
+    x = pad - box[0]
+    baseline = 44 * scale
+    y = baseline - box[1]
+    ImageDraw.Draw(image).text((x, y), ch, font=font, fill=(255, 255, 255, 255), anchor="ls")
+    return image.resize((max(1, round(width / scale)), height), Image.Resampling.LANCZOS)
 
 chars = set(CHARS) | {"?"}
 for ch in chars:
@@ -48,4 +48,4 @@ for ch in chars:
     image = render(ch)
     image.save(WATCH / name, optimize=True)
     image.save(ANDROID / name, optimize=True)
-print(f"Generated {len(chars)} solid PNG glyphs.")
+print(f"Generated {len(chars)} baseline-aligned proportional glyphs.")
