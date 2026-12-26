@@ -146,7 +146,22 @@ export default {
     if (d.t === 'e') { this.setStatus(d.m || 'ОШИБКА'); return }
     this.setStatus('')
     if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
-    if (d.t === 'p') this.displayItems([{ n: d.text || '?', u: '' }])
+    if (d.t === 'p') this.displayPage(d)
+  },
+  displayPage(d) {
+    const lines = this.makeLines(d.text || '?', 14)
+    const cards = []
+    for (let i = 0; i < lines.length; i += 5) cards.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5) })
+    ;(d.items || []).forEach((it) => {
+      const title = String(it.n || '').trim()
+      const url = String(it.u || '')
+      if (!title || !url) return
+      const domain = url.split('://').pop().split('/')[0]
+      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5) })
+    })
+    this.items = cards
+    this.page = 0
+    this.refreshPage()
   },
   showHistory() {
     this.mode = 'history'
