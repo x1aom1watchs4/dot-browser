@@ -122,7 +122,7 @@ export default {
       this.items = (items || []).map((it) => {
         const title = String(it.n || '?').slice(0, 84)
         const url = String(it.u || '')
-        const domain = url.replace(/^https?:\\/\\//, '').split('/')[0].slice(0, 34)
+        const domain = url.split('://').pop().split('/')[0].slice(0, 34)
         return { n: title, u: url, h: !!it.h, domain: domain, domainGlyphs: this.glyphs(domain.slice(0, 19)), lines: this.makeLines(title, 14).slice(0, 2).map((v) => this.glyphs(v)) }
       })
     }
