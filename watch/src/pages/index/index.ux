@@ -169,7 +169,22 @@ export default {
     if (this.mode === 'kb' || this.mode === 'history') return
     if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
     clearTimeout(this.timer)
-    if (d.t === 'e') { this.setStatus(d.m || 'ОШИБКА'); return }
+    if (d.t === 'e') {
+      if (/проверьте телефон|google требует ручную проверку/i.test(d.m || '')) {
+        this.setStatus('ПРОВЕРЬТЕ ТЕЛЕФОН')
+        const help = 'Откройте Dot Browser на телефоне. Завершите проверку Google и нажмите ГОТОВО — ПОВТОРИТЬ ПОИСК.'
+        const lines = this.makeLines(help, 42)
+        this.items = []
+        for (let i = 0; i < lines.length; i += 5) {
+          this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5).map((line) => this.glyphs(line)) })
+        }
+        this.page = 0
+        this.refreshPage()
+      } else {
+        this.setStatus(d.m || 'ОШИБКА')
+      }
+      return
+    }
     this.setStatus('')
     if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
     if (d.t === 'p') this.displayPage(d)
