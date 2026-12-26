@@ -52,13 +52,6 @@ jobs:
       - name: Проверка файлов
         run: |
           for f in sign/private.pem sign/certificate.pem android/app/libs/xms-wearable-lib_1.4_release.aar; do test -s "$f" || { echo "::error::Нет или пустой файл $f"; exit 1; }; done
-      - name: Генерация точечных шрифтов
-        run: |
-          python3 -m pip install --user Pillow
-          python3 tools/generate_glyphs.py
-          test -s watch/src/common/glyphs/0410.png
-          test -s watch/src/common/glyphs/044F.png
-          test -s android/app/src/main/assets/glyphs/003F.png
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: RPK
