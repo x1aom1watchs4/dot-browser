@@ -6,6 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.Manifest
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.net.Uri
+import android.app.AlertDialog
 import android.graphics.*
 import android.os.Bundle
 import android.view.Gravity
@@ -26,6 +30,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
+        requestBackgroundModeIfNeeded()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 22)
         }
@@ -35,6 +40,24 @@ class MainActivity : Activity() {
         } else {
             showHome()
         }
+    }
+
+    private fun requestBackgroundModeIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (power.isIgnoringBatteryOptimizations(packageName)) return
+        AlertDialog.Builder(this)
+            .setTitle("Разрешить фоновую работу?")
+            .setMessage("Это поможет Dot Browser сохранять связь с часами, когда экран телефона выключен. Android откроет системный запрос. Подключение часов начнётся отдельно — кнопкой «ПОДКЛЮЧИТЬ ЧАСЫ».")
+            .setPositiveButton("Разрешить") { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+            .setNegativeButton("Позже", null)
+            .show()
     }
 
     private fun base(): LinearLayout = LinearLayout(this).apply {

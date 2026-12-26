@@ -54,6 +54,10 @@ jobs:
           for f in sign/private.pem sign/certificate.pem android/app/libs/xms-wearable-lib_1.4_release.aar; do test -s "$f" || { echo "::error::Нет или пустой файл $f"; exit 1; }; done
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: Генерация PNG-глифов для часов и APK
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 tools/generate_glyphs.py
       - name: RPK
         run: |
           mkdir -p watch/sign/release
