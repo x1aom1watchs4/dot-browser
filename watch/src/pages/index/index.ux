@@ -3,48 +3,48 @@
     <div class="screen" if="{{mode === 'kb'}}">
       <div class="accent"></div>
       <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-      <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}"/></div>
+      <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       <div class="quick-row">
-        <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="pill quick" onclick="openGdz"><image class="button-image" for="{{(i, glyph) in gdzGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="pill quick" onclick="openGdz"><image class="button-image" for="{{(i, glyph) in gdzGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
       <div class="keyboard-row" for="{{(i, row) in rows}}">
         <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
-          <image class="key-image" for="{{(k, glyph) in key.glyphs}}" src="{{glyph.src}}"/>
+          <image class="key-image" for="{{(k, glyph) in key.glyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
         </div>
       </div>
       <div class="controls">
-        <div class="pill" onclick="lang"><image class="button-image" for="{{(i, glyph) in nextGlyph}}" src="{{glyph.src}}"/></div>
+        <div class="pill" onclick="lang"><image class="button-image" for="{{(i, glyph) in nextGlyph}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="pill space" onclick="type(' ')">
-          <image class="button-image" for="{{(i, glyph) in spaceGlyphs}}" src="{{glyph.src}}"/>
+          <image class="button-image" for="{{(i, glyph) in spaceGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
         </div>
-        <div class="pill" onclick="erase"><image class="button-image" for="{{(i, glyph) in eraseGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill" onclick="erase"><image class="button-image" for="{{(i, glyph) in eraseGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
-      <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}"/></div>
+      <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
     </div>
     <div class="screen" else>
       <div class="topbar">
-        <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="status"><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="status"><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
       <div class="content">
         <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
           <image class="page-image" if="{{item.image}}" src="{{item.image}}"/>
           <div class="result-title heading-title" if="{{item.heading}}" for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}"/></div>
+            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
           </div>
           <div class="result-title" else for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}"/></div>
+            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
           </div>
           <div class="result-domain" if="{{item.domain}}">
-            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}"/>
+            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
       </div>
       <div class="pager">
-        <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}"/></div>
-        <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}"/></div>
-        <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}"/></div>
+        <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
     </div>
   </div>
