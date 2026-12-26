@@ -195,7 +195,16 @@ class BridgeService : Service() {
 
     private fun loadPage(url: String) {
         val request = ++seq
-        val js = """(function(){return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,12000)}})()"""
+        val js = """(function(){
+          var links=[];
+          document.querySelectorAll('a[href]').forEach(function(a){
+            var name=(a.innerText||a.getAttribute('aria-label')||'').trim();
+            var href=a.href||'';
+            if(name.length>1 && /^https?:/.test(href) && links.length<20 && !/javascript:/.test(href))
+              links.push({n:name.slice(0,100),u:href.slice(0,500)});
+          });
+          return {t:'p',text:(document.body&&document.body.innerText||'').slice(0,9000),items:links};
+        })()"""
         var scheduled = false
         fun extract() {
             if (request != seq || scheduled) return
