@@ -134,20 +134,23 @@ function parse(html) {
   let textSize = 0
   let dropping = ''
   const styleChunks = []
-  const tokens = source.match(/<!--[\s\S]*?-->|<![^>]*>|<[^>]*>|[^<]+/g) || []
+  const tokens = source.match(/<!--[\\s\\S]*?-->|<![^>]*>|<[^>]*>|[^<]+/g) || []
 
   tokens.forEach(function (token) {
     if (count >= LIMITS.nodes || textSize >= LIMITS.text) return
     if (token.slice(0, 4) === '<!--' || /^<!/i.test(token)) return
 
-    if (/^<\//.test(token)) {
-      const close = token.match(/^<\/\s*([a-z0-9:-]+)/i)
+    if (dropping) {
+      if (dropping === 'style' && token.charAt(0) !== '<') styleChunks.push(token)
+      const closeDrop = new RegExp('^<\\\\/\\\\s*' + dropping + '(?:\\\\s|>)', 'i')
+      if (closeDrop.test(token)) dropping = ''
+      return
+    }
+
+    if (/^<\\//.test(token)) {
+      const close = token.match(/^<\\/\\s*([a-z0-9:-]+)/i)
       if (!close) return
       const tag = close[1].toLowerCase()
-      if (dropDepth > 0) {
-        dropDepth--
-        return
-      }
       for (let i = stack.length - 1; i > 0; i--) {
         if (stack[i].tag === tag) {
           stack.length = i
@@ -158,8 +161,7 @@ function parse(html) {
     }
 
     if (token.charAt(0) !== '<') {
-      if (dropDepth > 0) return
-      const value = decodeEntities(token).replace(/\s+/g, ' ')
+      const value = decodeEntities(token).replace(/\\s+/g, ' ')
       if (!value.trim()) return
       const clipped = value.slice(0, LIMITS.text - textSize)
       textSize += clipped.length
@@ -168,17 +170,14 @@ function parse(html) {
       return
     }
 
-    const open = token.match(/^<\s*([a-z0-9:-]+)([\s\S]*?)>$/i)
+    const open = token.match(/^<\\s*([a-z0-9:-]+)([\\s\\S]*?)>$/i)
     if (!open) return
     const tag = open[1].toLowerCase()
-    if (DROP_TAGS[tag]) {
-      if (tag !== 'embed') dropDepth++
-      return
-    }
-    if (dropDepth > 0 || !ALLOWED_TAGS[tag]) return
+    if (DROP_TAGS[tag]) { dropping = tag; return }
+    if (tag === 'style') { dropping = 'style'; return }
+    if (!ALLOWED_TAGS[tag]) return
 
     const attrs = parseAttributes(open[2] || '')
-    if (tag === 'style') return
     if (tag === 'img' || tag === 'source') attrs.src = safeUrl(attrs.src)
     if (tag === 'a') attrs.href = safeUrl(attrs.href)
     if (tag === 'video') {
@@ -187,7 +186,6 @@ function parse(html) {
     }
 
     const node = { tag: tag, attrs: attrs, style: {}, children: [] }
-    applyRules(node, [])
     stack[stack.length - 1].children.push(node)
     count++
     if (!VOID_TAGS[tag] && stack.length < LIMITS.depth) stack.push(node)
