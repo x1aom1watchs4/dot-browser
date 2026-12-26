@@ -100,7 +100,14 @@ class BridgeService : Service() {
             "p" -> {
                 val u = m.optString("u")
                 if (u.startsWith("https://") || u.startsWith("http://")) {
-                    log("Открываю страницу")
+                    if (Uri.parse(u).host.equals("web.telegram.org", ignoreCase = true)) {
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure { log("Не удалось открыть Telegram на телефоне: ${it.message}") }
+                        log("Открываю Telegram на телефоне и загружаю страницу для часов")
+                    } else {
+                        log("Открываю страницу")
+                    }
                     loadPage(u)
                 }
             }
