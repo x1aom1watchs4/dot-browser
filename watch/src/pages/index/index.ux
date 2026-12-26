@@ -22,9 +22,7 @@
       </div>
       <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
     </div>
-    <div class="screen page-screen" if="{{mode === 'page'}}">
-      <div class="topbar">
-      <div class="screen" else>
+    <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
       <div class="topbar">
         <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <image class="site-icon" if="{{mode === 'page' && pageIcon}}" src="{{pageIcon}}"/>
