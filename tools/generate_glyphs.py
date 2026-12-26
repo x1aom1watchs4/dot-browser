@@ -40,5 +40,6 @@ for ch in chars:
     name = f"{ord(ch):04X}.png"
     image = render(ch)
     image.save(WATCH / name, optimize=True)
-    image.save(ANDROID / name, optimize=True)\n    render(ch, (66, 133, 244, 255)).save(WATCH_BLUE / name, optimize=True)
+    image.save(ANDROID / name, optimize=True)
+    render(ch, (66, 133, 244, 255)).save(WATCH_BLUE / name, optimize=True)
 print(f"Generated {len(chars)} baseline-aligned proportional glyphs (white and Google-blue).")
