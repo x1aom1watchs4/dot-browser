@@ -1,0 +1,3 @@
+{"package":"com.dot.browser","name":"Браузер","versionName":"1.0","versionCode":1,"icon":"/common/logo.png","minPlatformVersion":1000,"deviceTypeList":["watch"],
+"features":[{"name":"system.interconnect"},{"name":"system.storage"}],"config":{"designWidth":466},
+"router":{"entry":"pages/index","pages":{"pages/index":{"component":"index"}}}}
