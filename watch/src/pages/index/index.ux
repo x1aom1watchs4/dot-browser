@@ -2,41 +2,41 @@
   <div class="root">
     <div class="screen" if="{{mode === 'kb'}}">
       <div class="accent"></div>
-      <div class="glyph-line query"><image class="glyph" for="{{(i, g) in queryGlyphs}}" src="{{g}}"></image></div>
-      <div class="glyph-line hint" onclick="showHistory"><image class="glyph small-glyph" for="{{(i, g) in historyLabel}}" src="{{g}}"></image></div>
+      <text class="query">{{queryGlyphs}}</text>
+      <text class="hint" onclick="showHistory">{{historyLabel}}</text>
       <div class="keyboard-row" for="{{(i, row) in rows}}">
         <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
-          <image class="key-glyph" src="{{key.src}}"></image>
+          <text class="key-glyph">{{key.value}}</text>
         </div>
       </div>
       <div class="controls">
-        <div class="pill" onclick="lang"><image class="button-glyph" src="{{nextGlyph}}"></image></div>
+        <div class="pill" onclick="lang"><text class="button-glyph">{{nextGlyph}}</text></div>
         <div class="pill space" onclick="type(' ')">
-          <image class="button-glyph" src="/common/glyphs/041F.png"></image><image class="button-glyph" src="/common/glyphs/0420.png"></image><image class="button-glyph" src="/common/glyphs/041E.png"></image><image class="button-glyph" src="/common/glyphs/0411.png"></image><image class="button-glyph" src="/common/glyphs/0415.png"></image><image class="button-glyph" src="/common/glyphs/041B.png"></image>
+          <text class="button-glyph">ПРОБЕЛ</text>
         </div>
-        <div class="pill" onclick="erase"><image class="button-glyph" src="/common/glyphs/0441.png"></image></div>
+        <div class="pill" onclick="erase"><text class="button-glyph">⌫</text></div>
       </div>
-      <div class="pill go" onclick="search"><image class="button-glyph" src="/common/glyphs/041D.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0439.png"></image><image class="button-glyph" src="/common/glyphs/0442.png"></image><image class="button-glyph" src="/common/glyphs/0438.png"></image></div>
+      <div class="pill go" onclick="search"><text class="button-glyph">НАЙТИ</text></div>
     </div>
     <div class="screen" else>
       <div class="topbar">
-        <div class="pill back" onclick="back"><image class="button-glyph" src="/common/glyphs/043D.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0437.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0434.png"></image></div>
-        <div class="glyph-line status"><image class="small-glyph" for="{{(i, g) in statusGlyphs}}" src="{{g}}"></image></div>
+        <div class="pill back" onclick="back"><text class="button-glyph">НАЗАД</text></div>
+        <text class="status">{{status}}</text>
       </div>
       <div class="content">
         <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
           <div class="result-title" for="{{(j, line) in item.lines}}">
-            <image class="glyph" for="{{(k, g) in line}}" src="{{g}}"></image>
+            <text class="glyph">{{line}}</text>
           </div>
           <div class="result-domain" if="{{item.domain}}">
-            <image class="small-glyph" for="{{(k, g) in item.domainGlyphs}}" src="{{g}}"></image>
+            <text class="small-glyph">{{item.domain}}</text>
           </div>
         </div>
       </div>
       <div class="pager">
-        <div class="pill" onclick="prevPage"><image class="button-glyph" src="/common/glyphs/003C.png"></image></div>
-        <div class="glyph-line"><image class="small-glyph" for="{{(i, g) in pageLabel}}" src="{{g}}"></image></div>
-        <div class="pill" onclick="nextPage"><image class="button-glyph" src="/common/glyphs/003E.png"></image></div>
+        <div class="pill" onclick="prevPage"><text class="button-glyph">‹</text></div>
+        <text class="page-label">{{pageLabel}}</text>
+        <div class="pill" onclick="nextPage"><text class="button-glyph">›</text></div>
       </div>
     </div>
   </div>
@@ -67,9 +67,7 @@ export default {
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
-  glyphs(s) {
-    return s.split('').map((ch) => '/common/glyphs/' + this.code(ch) + '.png')
-  },
+  glyphs(s) { return String(s || '') },
   makeLines(s, width) {
     const words = String(s || '').replace(/\s+/g, ' ').split(' ')
     const lines = []
@@ -87,8 +85,8 @@ export default {
     return lines
   },
   layout() {
-    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })))
-    this.nextGlyph = '/common/glyphs/' + this.code(NAMES[ORDER[(this.l + 1) % 3]][0]) + '.png'
+    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch })))
+    this.nextGlyph = NAMES[ORDER[(this.l + 1) % 3]]
   },
   lang() { this.l = (this.l + 1) % 3; this.layout() },
   type(k) { this.q += k; this.queryGlyphs = this.glyphs(this.q) },
@@ -115,7 +113,7 @@ export default {
   displayItems(items) {
     if (this.mode === 'page') {
       const text = items && items[0] ? items[0].n : '?'
-      const lines = this.makeLines(text, 14).map((v) => this.glyphs(v))
+      const lines = this.makeLines(text, 14)
       this.items = []
       for (let i = 0; i < lines.length; i += 5) this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5) })
     } else {
@@ -123,7 +121,7 @@ export default {
         const title = String(it.n || '?').slice(0, 84)
         const url = String(it.u || '')
         const domain = url.split('://').pop().split('/')[0].slice(0, 34)
-        return { n: title, u: url, h: !!it.h, domain: domain, domainGlyphs: this.glyphs(domain.slice(0, 19)), lines: this.makeLines(title, 14).slice(0, 2).map((v) => this.glyphs(v)) }
+        return { n: title, u: url, h: !!it.h, domain: domain, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 2) }
       })
     }
     this.page = 0
@@ -163,28 +161,26 @@ export default {
 }
 </script>
 <style>
-.root { width: 466px; height: 466px; background-color: #000000; border-radius: 233px; overflow: hidden; }
-.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #000000; }
+.root { width: 466px; height: 466px; background-color: #07111c; border-radius: 233px; overflow: hidden; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #07111c; }
 .accent { width: 10px; height: 10px; border-radius: 5px; background-color: #e6202a; margin-top: 24px; }
-.glyph-line { height: 36px; flex-direction: row; align-items: center; justify-content: center; }
-.glyph { width: 24px; height: 25px; }
-.small-glyph { width: 18px; height: 19px; }
-.query { width: 360px; height: 40px; margin-top: 2px; }
-.hint { height: 28px; margin-bottom: 5px; }
+.query { width: 360px; height: 42px; margin-top: 2px; color: #ffffff; font-size: 24px; text-align: center; }
+.hint { height: 28px; margin-bottom: 5px; color: #9fb6c9; font-size: 15px; text-align: center; }
 .keyboard-row { height: 48px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
-.key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #444444; border-radius: 23px; align-items: center; justify-content: center; }
-.key-glyph { width: 30px; height: 36px; }
+.key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #607b91; border-radius: 23px; background-color: #203447; align-items: center; justify-content: center; }
+.key-glyph { width: 40px; height: 42px; color: #f4f8ff; font-size: 24px; text-align: center; }
 .controls { height: 52px; flex-direction: row; justify-content: center; margin-top: 4px; }
-.pill { min-width: 48px; height: 48px; border: 1px solid #555555; border-radius: 24px; flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
-.button-glyph { width: 20px; height: 26px; }
+.pill { min-width: 48px; height: 48px; border: 1px solid #7893a8; border-radius: 24px; background-color: #294256; flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
+.button-glyph { color: #ffffff; font-size: 16px; text-align: center; }
 .space { width: 150px; }
 .go { width: 150px; height: 48px; border-color: #e6202a; margin-top: 8px; }
 .topbar { width: 400px; height: 64px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 42px; }
 .back { width: 110px; }
-.status { flex: 1; }
+.status { flex: 1; color: #dce8f4; font-size: 14px; text-align: center; }
 .content { width: 370px; height: 270px; flex-direction: column; overflow: hidden; }
-.result { width: 370px; height: 82px; border: 1px solid #303030; border-radius: 12px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #080808; }
-.result-title { width: 350px; height: 26px; flex-direction: row; align-items: center; justify-content: flex-start; }
-.result-domain { width: 350px; height: 20px; flex-direction: row; align-items: center; justify-content: flex-start; opacity: 0.62; }
+.result { width: 370px; height: 82px; border: 1px solid #303030; border-radius: 12px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #24394b; }
+.result-title { width: 350px; height: 30px; color: #ffffff; font-size: 17px; text-align: left; }
+.result-domain { width: 350px; height: 20px; color: #9fb6c9; font-size: 12px; text-align: left; }
 .pager { width: 300px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
+.page-label { color: #ffffff; font-size: 14px; text-align: center; }
 </style>
