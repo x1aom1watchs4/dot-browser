@@ -199,28 +199,28 @@ export default {
 }
 </script>
 <style>
-.root { width: 466px; height: 466px; background-color: #101318; border-radius: 233px; overflow: hidden; }
-.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #101318; }
-.accent { width: 1px; height: 1px; margin-top: 10px; background-color: #101318; }
-.query { width: 350px; height: 36px; margin-top: 3px; border: 1px solid #465365; border-radius: 18px; background-color: #202630; flex-direction: row; align-items: center; justify-content: center; }
-.hint { height: 18px; margin-top: 2px; margin-bottom: 2px; flex-direction: row; align-items: center; justify-content: center; }
-.quick-row { height: 36px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.quick { min-width: 126px; height: 34px; border-radius: 17px; background-color: #26374c; border: 1px solid #315b91; }
-.keyboard-row { height: 42px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.key { width: 34px; height: 40px; margin: 0 1px; border: 1px solid #465365; border-radius: 12px; background-color: #252c37; align-items: center; justify-content: center; }
-.key-image { width: 18px; height: 24px; }
-.controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 2px; }
-.pill { min-width: 42px; height: 40px; border: 1px solid #465365; border-radius: 14px; background-color: #293442; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
-.button-image { width: 17px; height: 22px; margin: 0 1px; } .inline-glyph { width: 13px; height: 17px; margin: 0 1px; }
-.space { width: 126px; }
-.go { width: 136px; height: 40px; border-color: #6d94c8; background-color: #315b91; margin-top: 5px; }
-.topbar { width: 380px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 26px; }
-.back { width: 100px; }
+.root { width: 466px; height: 466px; background-color: #0b1018; border-radius: 233px; overflow: hidden; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #0b1018; }
+.accent { width: 1px; height: 1px; margin-top: 8px; background-color: #0b1018; }
+.query { width: 356px; height: 40px; margin-top: 4px; border: 2px solid #6688b7; border-radius: 20px; background-color: #1b2635; flex-direction: row; align-items: center; justify-content: center; }
+.hint { height: 20px; margin-top: 3px; margin-bottom: 3px; flex-direction: row; align-items: center; justify-content: center; }
+.quick-row { height: 38px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
+.quick { min-width: 126px; height: 36px; border-radius: 18px; background-color: #1d3552; border: 1px solid #527fb8; }
+.keyboard-row { height: 44px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
+.key { width: 36px; height: 42px; margin: 0 1px; border: 1px solid #50627a; border-radius: 12px; background-color: #202b3a; align-items: center; justify-content: center; }
+.key-image { width: 23px; height: 28px; }
+.controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 3px; }
+.pill { min-width: 46px; height: 40px; border: 1px solid #526782; border-radius: 14px; background-color: #202c3b; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
+.button-image { width: 20px; height: 25px; margin: 0 1px; } .inline-glyph { width: 15px; height: 19px; margin: 0 1px; }
+.space { width: 138px; }
+.go { width: 156px; height: 42px; border-color: #83aee6; background-color: #315f98; margin-top: 6px; }
+.topbar { width: 380px; height: 58px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 24px; }
+.back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 360px; height: 286px; flex-direction: column; overflow: hidden; }
-.result { width: 360px; height: 78px; border: 1px solid #465365; border-radius: 16px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #252c37; }
-.result-title { width: 340px; height: 24px; flex-direction: row; align-items: center; } .glyph-line { height: 22px; flex-direction: row; align-items: center; } .result-glyph { width: 13px; height: 18px; margin-right: 1px; }
-.result-domain { width: 340px; height: 16px; flex-direction: row; align-items: center; } .domain-glyph { width: 9px; height: 12px; margin-right: 1px; }
-.pager { width: 280px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 3px; }
+.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; }
+.result { width: 366px; height: 82px; border: 1px solid #526782; border-radius: 18px; margin-bottom: 8px; padding: 5px 10px; flex-direction: column; justify-content: center; background-color: #1b2635; }
+.result-title { width: 344px; height: 27px; flex-direction: row; align-items: center; } .glyph-line { height: 26px; flex-direction: row; align-items: center; } .result-glyph { width: 16px; height: 22px; margin-right: 1px; }
+.result-domain { width: 344px; height: 18px; flex-direction: row; align-items: center; } .domain-glyph { width: 11px; height: 15px; margin-right: 1px; }
+.pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
 .page-label { height: 20px; flex-direction: row; align-items: center; justify-content: center; }
 </style>
