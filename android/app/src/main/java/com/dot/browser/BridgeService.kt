@@ -67,12 +67,14 @@ class BridgeService : Service() {
     }
 
     private fun connect() {
+        log("Поиск сопряжённых часов Xiaomi…")
         Wearable.getNodeApi(this).connectedNodes.addOnSuccessListener { nodes ->
             val n = nodes.firstOrNull()?.id ?: return@addOnSuccessListener log("Часы не найдены. Откройте Mi Fitness.")
+            log("Часы найдены. Запрашиваю разрешение…")
             Wearable.getAuthApi(this).requestPermission(n, Permission.DEVICE_MANAGER).addOnSuccessListener {
                 Wearable.getMessageApi(this).addListener(n, OnMessageReceivedListener { _, bytes ->
                     main.post { handle(String(bytes)) }
-                }).addOnSuccessListener { node = n; log("Часы подключены") }
+                }).addOnSuccessListener { node = n; log("Связь с часами установлена") }
                     .addOnFailureListener { log("Ошибка подписки: ${it.message}") }
             }.addOnFailureListener { log("Нет разрешения: ${it.message}") }
         }.addOnFailureListener { log("Ошибка связи: ${it.message}") }
