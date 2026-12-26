@@ -93,14 +93,14 @@ class BridgeService : Service() {
                 val q = m.optString("q").trim()
                 if (q.isNotEmpty()) {
                     pendingQuery = q
-                    log("Запрос: $q")
+                    log("Поиск: $q")
                     searchGoogle(q)
                 }
             }
             "p" -> {
                 val u = m.optString("u")
                 if (u.startsWith("https://") || u.startsWith("http://")) {
-                    log("Страница: $u")
+                    log("Открываю страницу")
                     loadPage(u)
                 }
             }
