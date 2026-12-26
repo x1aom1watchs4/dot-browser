@@ -37,7 +37,7 @@ def render(ch):
         box = draw.textbbox((0, 0), ch, font=font, stroke_width=0)
     x = (40 - (box[2] - box[0])) // 2 - box[0]
     y = (48 - (box[3] - box[1])) // 2 - box[1]
-    draw.text((x, y), ch, font=font, fill=(32, 38, 47, 255))
+    draw.text((x, y), ch, font=font, fill=(245, 247, 250, 255))
     return image
 
 chars = set(CHARS) | {"?"}
