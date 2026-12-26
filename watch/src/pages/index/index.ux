@@ -1,27 +1,38 @@
 <template>
   <div class="root">
     <div class="screen" if="{{mode === 'kb'}}">
-      <div class="dot"></div>
-      <text class="query">{{q || 'Поиск'}}</text>
-      <text class="small" onclick="showHistory">мои запросы</text>
-      <div class="row" for="{{(i, row) in rows}}">
-        <text class="key" for="{{(j, k) in row}}" onclick="type(k)">{{k}}</text>
+      <div class="accent"></div>
+      <div class="glyph-line query"><image class="glyph" for="{{(i, g) in queryGlyphs}}" src="{{g}}"></image></div>
+      <div class="glyph-line hint"><image class="glyph small-glyph" for="{{(i, g) in historyLabel}}" src="{{g}}"></image></div>
+      <div class="keyboard-row" for="{{(i, row) in rows}}">
+        <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
+          <image class="key-glyph" src="{{key.src}}"></image>
+        </div>
       </div>
-      <div class="row">
-        <text class="btn" onclick="lang">{{next}}</text>
-        <text class="btn wide" onclick="type(' ')">пробел</text>
-        <text class="btn" onclick="erase">стер</text>
+      <div class="controls">
+        <div class="pill" onclick="lang"><image class="button-glyph" src="{{nextGlyph}}"></image></div>
+        <div class="pill space" onclick="type(' ')"><image class="button-glyph" src="/common/glyphs/0020.png"></image></div>
+        <div class="pill" onclick="erase"><image class="button-glyph" src="/common/glyphs/0441.png"></image></div>
       </div>
-      <text class="btn go" onclick="search">Найти</text>
+      <div class="pill go" onclick="search"><image class="button-glyph" src="/common/glyphs/041D.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0439.png"></image><image class="button-glyph" src="/common/glyphs/0442.png"></image><image class="button-glyph" src="/common/glyphs/0438.png"></image></div>
     </div>
     <div class="screen" else>
-      <text class="btn back" onclick="back">назад</text>
-      <text class="small">{{status}}</text>
-      <list class="list">
-        <list-item type="a" class="item" for="{{items}}" onclick="pick($item)">
-          <text class="title">{{$item.n}}</text>
-        </list-item>
-      </list>
+      <div class="topbar">
+        <div class="pill back" onclick="back"><image class="button-glyph" src="/common/glyphs/043D.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0437.png"></image><image class="button-glyph" src="/common/glyphs/0430.png"></image><image class="button-glyph" src="/common/glyphs/0434.png"></image></div>
+        <div class="glyph-line status"><image class="small-glyph" for="{{(i, g) in statusGlyphs}}" src="{{g}}"></image></div>
+      </div>
+      <div class="content">
+        <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
+          <div class="glyph-line" for="{{(j, line) in item.lines}}">
+            <image class="glyph" for="{{(k, g) in line}}" src="{{g}}"></image>
+          </div>
+        </div>
+      </div>
+      <div class="pager">
+        <div class="pill" onclick="prevPage"><image class="button-glyph" src="/common/glyphs/003C.png"></image></div>
+        <div class="glyph-line"><image class="small-glyph" for="{{(i, g) in pageLabel}}" src="{{g}}"></image></div>
+        <div class="pill" onclick="nextPage"><image class="button-glyph" src="/common/glyphs/003E.png"></image></div>
+      </div>
     </div>
   </div>
 </template>
@@ -34,76 +45,125 @@ const L = {
   num: ['1234567890', '-/:()&@"', '.,?!+=#%']
 }
 const ORDER = ['ru', 'en', 'num']
-const NAMES = { ru: 'рус', en: 'eng', num: '123' }
+const NAMES = { ru: 'ENG', en: '123', num: 'РУС' }
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], next: 'eng', items: [], status: '', results: [], history: [] },
+  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [] },
   onInit() {
     this.layout()
+    this.queryGlyphs = this.glyphs('Поиск')
+    this.historyLabel = this.glyphs('ИСТОРИЯ')
     this.conn = interconnect.instance()
     this.conn.onmessage = (m) => this.receive(m.data)
     storage.get({ key: 'h', success: (v) => { if (v) this.history = JSON.parse(v) } })
   },
+  code(ch) {
+    const n = ch.charCodeAt(0).toString(16).toUpperCase()
+    return ('0000' + n).slice(-4)
+  },
+  glyphs(s) {
+    return s.split('').map((ch) => '/common/glyphs/' + this.code(ch) + '.png')
+  },
+  makeLines(s, width) {
+    const words = String(s || '').replace(/\s+/g, ' ').split(' ')
+    const lines = []
+    let line = ''
+    words.forEach((word) => {
+      if (word.length > width) {
+        if (line) { lines.push(line); line = '' }
+        while (word.length > width) { lines.push(word.slice(0, width)); word = word.slice(width) }
+      }
+      if (!word) return
+      if (line && (line.length + word.length + 1 > width)) { lines.push(line); line = word }
+      else line += (line ? ' ' : '') + word
+    })
+    if (line) lines.push(line)
+    return lines.map((v) => this.glyphs(v))
+  },
   layout() {
-    this.rows = L[ORDER[this.l]].map((s) => s.split(''))
-    this.next = NAMES[ORDER[(this.l + 1) % 3]]
+    this.rows = L[ORDER[this.l]].split ? L[ORDER[this.l]].split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })) : L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, src: '/common/glyphs/' + this.code(ch) + '.png' })))
+    this.nextGlyph = '/common/glyphs/' + this.code(NAMES[ORDER[(this.l + 1) % 3]][0]) + '.png'
   },
   lang() { this.l = (this.l + 1) % 3; this.layout() },
-  type(k) { this.q += k },
-  erase() { this.q = this.q.slice(0, -1) },
+  type(k) { this.q += k; this.queryGlyphs = this.glyphs(this.q) },
+  erase() { this.q = this.q.slice(0, -1); this.queryGlyphs = this.glyphs(this.q || 'Поиск') },
   search() {
     const q = this.q.trim()
     if (!q) return
     this.history = [q].concat(this.history.filter((x) => x !== q)).slice(0, 15)
     storage.set({ key: 'h', value: JSON.stringify(this.history) })
     this.results = []
+    this.page = 0
     this.send({ t: 's', q: q }, 'results')
   },
   send(data, mode) {
     this.mode = mode
     this.items = []
-    this.status = 'загрузка…'
+    this.visibleItems = []
+    this.setStatus('ЗАГРУЗКА')
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => { this.status = 'нет ответа телефона' }, 35000)
-    this.conn.send({ data: data, fail: () => { this.status = 'нет связи с телефоном' } })
+    this.timer = setTimeout(() => this.setStatus('НЕТ ОТВЕТА'), 35000)
+    this.conn.send({ data: data, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+  },
+  setStatus(s) { this.status = s; this.statusGlyphs = this.glyphs(s) },
+  displayItems(items) {
+    this.items = (items || []).map((it) => ({ n: it.n || '?', u: it.u || '', h: !!it.h, lines: this.makeLines(it.n || '?', 20) }))
+    this.page = 0
+    this.refreshPage()
+  },
+  refreshPage() {
+    const size = this.mode === 'page' ? 1 : 4
+    this.visibleItems = this.items.slice(this.page * size, this.page * size + size)
+    this.pageLabel = this.glyphs((this.page + 1) + '/' + Math.max(1, Math.ceil(this.items.length / size)))
   },
   receive(raw) {
     const d = typeof raw === 'string' ? JSON.parse(raw) : raw
     if (this.mode === 'kb' || this.mode === 'history') return
     if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
     clearTimeout(this.timer)
-    this.status = d.t === 'e' ? d.m : ''
-    if (d.t === 's') { this.results = d.items; this.items = d.items }
-    if (d.t === 'p') this.items = (d.text.match(/[\s\S]{1,220}/g) || []).map((n) => ({ n: n }))
+    if (d.t === 'e') { this.setStatus(d.m || 'ОШИБКА'); return }
+    this.setStatus('')
+    if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
+    if (d.t === 'p') { this.displayItems([{ n: d.text || '?', u: '' }]) }
   },
   showHistory() {
     this.mode = 'history'
-    this.status = 'мои запросы'
-    this.items = this.history.map((n) => ({ n: n, h: true }))
+    this.setStatus('ИСТОРИЯ')
+    this.displayItems(this.history.map((n) => ({ n: n, h: true })))
   },
   pick(it) {
-    if (it.h) { this.q = it.n; this.search() }
+    if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
+  prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
+  nextPage() { if ((this.page + 1) * (this.mode === 'page' ? 1 : 4) < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
-    if (this.mode === 'page') { this.mode = 'results'; this.status = ''; this.items = this.results }
+    if (this.mode === 'page') { this.mode = 'results'; this.displayItems(this.results); this.setStatus('') }
     else this.mode = 'kb'
   }
 }
 </script>
 <style>
-.root { width: 466px; height: 466px; background-color: #000000; }
-.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; }
-.dot { width: 14px; height: 14px; border-radius: 7px; background-color: #d71921; margin-top: 24px; }
-.query { width: 320px; height: 54px; text-align: center; font-size: 30px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
-.small { font-size: 22px; color: #999999; height: 42px; }
-.row { justify-content: center; margin-bottom: 4px; }
-.key { width: 38px; height: 56px; margin: 0 1px; border-radius: 10px; background-color: #1b1b1b; color: #ffffff; font-size: 28px; text-align: center; }
-.btn { width: 90px; height: 52px; margin: 0 4px; border: 2px solid #555555; border-radius: 26px; color: #ffffff; font-size: 24px; text-align: center; }
-.wide { width: 170px; }
-.go { width: 160px; background-color: #d71921; border-color: #d71921; }
-.back { width: 130px; margin-top: 24px; }
-.list { width: 390px; height: 340px; }
-.item { padding: 14px; border-bottom: 2px solid #333333; }
-.title { width: 360px; font-size: 26px; color: #ffffff; }
+.root { width: 466px; height: 466px; background-color: #000000; border-radius: 233px; overflow: hidden; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #000000; }
+.accent { width: 10px; height: 10px; border-radius: 5px; background-color: #e6202a; margin-top: 24px; }
+.glyph-line { height: 42px; flex-direction: row; align-items: center; justify-content: center; }
+.glyph { width: 32px; height: 40px; }
+.small-glyph { width: 24px; height: 30px; }
+.query { width: 420px; height: 46px; margin-top: 2px; }
+.hint { height: 28px; margin-bottom: 5px; }
+.keyboard-row { height: 48px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
+.key { width: 44px; height: 46px; margin: 0 1px; border: 1px solid #444444; border-radius: 23px; align-items: center; justify-content: center; }
+.key-glyph { width: 24px; height: 30px; }
+.controls { height: 52px; flex-direction: row; justify-content: center; margin-top: 4px; }
+.pill { min-width: 48px; height: 48px; border: 1px solid #555555; border-radius: 24px; flex-direction: row; align-items: center; justify-content: center; margin: 0 4px; }
+.button-glyph { width: 22px; height: 28px; }
+.space { width: 130px; }
+.go { width: 150px; height: 48px; border-color: #e6202a; margin-top: 8px; }
+.topbar { width: 400px; height: 64px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 42px; }
+.back { width: 110px; }
+.status { flex: 1; }
+.content { width: 390px; height: 270px; flex-direction: column; overflow: hidden; }
+.result { width: 390px; min-height: 54px; border-bottom: 1px solid #333333; justify-content: center; }
+.pager { width: 300px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
 </style>
