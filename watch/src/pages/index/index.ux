@@ -191,7 +191,7 @@ export default {
         }
       } else if (/^(h[1-6]|p|li|figcaption)$/.test(node.tag)) {
         const label = dotEngine.collectText(node).trim()
-        if (label) cards.push({ n: label, u: '', h: false, heading: /^h[1-3]$/.test(node.tag), lines: this.makeLines(label, 14).slice(0, /^h[1-3]$/.test(node.tag) ? 2 : 2).map((line) => this.glyphs(line)) })
+        if (label) cards.push({ n: label, u: '', h: false, heading: /^h[1-3]$/.test(node.tag), lines: this.makeLines(label, 14).slice(0, 2).map((line) => this.glyphs(line, /^h[1-3]$/.test(node.tag) ? 25 : 21, /^h[1-3]$/.test(node.tag) ? 28 : 24)) })
       }
     })
     if (!cards.length) {
@@ -212,7 +212,7 @@ export default {
       const url = String(it.u || '')
       if (!title || !url) return
       const domain = url.split('://').pop().split('/')[0]
-      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19)) })
+      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) })
     })
     this.items = cards
     this.page = 0
