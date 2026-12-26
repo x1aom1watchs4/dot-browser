@@ -55,7 +55,7 @@ const L = {
 }
 const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'ENG', en: '123', num: 'РУС' }
-const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–'
+const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
 export default {
   private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [] },
   onInit() {
