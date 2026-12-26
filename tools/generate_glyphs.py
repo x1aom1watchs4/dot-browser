@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ROOT / "watch/src/common/glyphs"
 ANDROID = ROOT / "android/app/src/main/assets/glyphs"
-WATCH_BLUE = ROOT / "watch/src/common/glyphs-blue"
+WATCH_BLUE = ROOT / "watch/src/common/glyphs-blue"\nWATCH_DARK = ROOT / "watch/src/common/glyphs-dark"
 CHARS = r"""АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&'"№…—–⌫‹›"""
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -15,7 +15,7 @@ FONT_CANDIDATES = [
 font_path = next((p for p in FONT_CANDIDATES if Path(p).exists()), None)
 if not font_path:
     raise SystemExit("No Cyrillic-capable TTF font found")
-for folder in (WATCH, ANDROID, WATCH_BLUE):
+for folder in (WATCH, ANDROID, WATCH_BLUE, WATCH_DARK):
     folder.mkdir(parents=True, exist_ok=True)
 
 def render(ch, color=(255, 255, 255, 255)):
@@ -43,4 +43,5 @@ for ch in chars:
     image.save(WATCH / name, optimize=True)
     image.save(ANDROID / name, optimize=True)
     render(ch, (66, 133, 244, 255)).save(WATCH_BLUE / name, optimize=True)
-print(f"Generated {len(chars)} baseline-aligned proportional glyphs (white and Google-blue).")
+    render(ch, (32, 33, 36, 255)).save(WATCH_DARK / name, optimize=True)
+print(f"Generated {len(chars)} baseline-aligned proportional glyphs (white, Google-blue and dark).")
