@@ -6,39 +6,161 @@ import android.content.Intent
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
-import android.widget.*
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import kotlin.math.max
 
-/** Заголовок точками: текст рисуется мелко, каждый пиксель становится точкой. Работает с кириллицей. */
-class DotText(c: Context, text: String) : View(c) {
-    private val bmp = Bitmap.createBitmap(64, 18, Bitmap.Config.ARGB_8888).also {
-        Canvas(it).drawText(text, 0f, 14f, Paint().apply { color = Color.WHITE; textSize = 15f; typeface = Typeface.MONOSPACE })
+private object DotGlyphs {
+    private val cache = HashMap<String, Bitmap>()
+    fun bitmap(context: Context, ch: Char): Bitmap? {
+        val code = ch.code.toString(16).uppercase().padStart(4, '0')
+        val name = if (ch.isLetterOrDigit() || ch in " .,!?;:()[]{}<>+-=*/\\\\_@#$%&'\"№…—–") "$code.png" else "003F.png"
+        return cache[name] ?: runCatching {
+            context.assets.open("glyphs/$name").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.also { cache[name] = it }
     }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+}
+
+class DotText(context: Context, initial: String = "") : View(context) {
+    var value: String = initial
+        set(v) { field = v; invalidate() }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val gap = 3f
+    private val glyphW = 26f
+    private val glyphH = 34f
+    private val lineH = 40f
+    init { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+
     override fun onDraw(canvas: Canvas) {
-        val s = width / 64f
-        for (x in 0 until 64) for (y in 0 until 18)
-            if (Color.alpha(bmp.getPixel(x, y)) > 100) canvas.drawCircle((x + .5f) * s, (y + .5f) * s, s * .42f, dot)
+        super.onDraw(canvas)
+        val maxChars = max(1, ((width - paddingLeft - paddingRight) / (glyphW + gap)).toInt())
+        val lines = ArrayList<String>()
+        value.split("\\n").forEach { paragraph ->
+            var line = ""
+            paragraph.split(" ").forEach { word ->
+                if (line.isNotEmpty() && line.length + word.length + 1 > maxChars) {
+                    lines.add(line); line = ""
+                }
+                var rest = word
+                while (rest.length > maxChars) {
+                    if (line.isNotEmpty()) { lines.add(line); line = "" }
+                    lines.add(rest.take(maxChars)); rest = rest.drop(maxChars)
+                }
+                if (rest.isNotEmpty()) line += (if (line.isEmpty()) "" else " ") + rest
+            }
+            if (line.isNotEmpty() || paragraph.isEmpty()) lines.add(line)
+        }
+        val visible = lines.take(max(1, ((height - paddingTop - paddingBottom) / lineH).toInt()))
+        val totalW = max(1, visible.maxOfOrNull { it.length } ?: 1) * (glyphW + gap)
+        var y = paddingTop.toFloat()
+        visible.forEach { line ->
+            var x = paddingLeft + max(0f, (width - paddingLeft - paddingRight - totalW) / 2f)
+            line.forEach { ch ->
+                val bmp = DotGlyphs.bitmap(context, ch) ?: DotGlyphs.bitmap(context, '?')
+                if (bmp != null) canvas.drawBitmap(bmp, null, RectF(x, y, x + glyphW, y + glyphH), dotPaint)
+                x += glyphW + gap
+            }
+            y += lineH
+        }
+    }
+}
+
+class DotButton(context: Context, private val label: String, private val red: Boolean = false) : View(context) {
+    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2f; color = if (red) Color.rgb(230,32,42) else Color.rgb(90,90,90)
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL; color = if (red) Color.rgb(230,32,42) else Color.BLACK
+    }
+    init { isClickable = true; isFocusable = true; minimumHeight = 52 }
+    override fun onDraw(canvas: Canvas) {
+        val r = height / 2f - 2f
+        canvas.drawRoundRect(2f, 2f, width - 2f, height - 2f, r, r, fill)
+        canvas.drawRoundRect(2f, 2f, width - 2f, height - 2f, r, r, border)
+        val chars = label.take(12)
+        val w = 20f; val h = 26f; val gap = 2f
+        val total = chars.length * (w + gap) - gap
+        var x = (width - total) / 2f
+        val y = (height - h) / 2f
+        chars.forEach { ch ->
+            val bmp = DotGlyphs.bitmap(context, ch) ?: DotGlyphs.bitmap(context, '?')
+            if (bmp != null) canvas.drawBitmap(bmp, null, RectF(x, y, x + w, y + h), Paint(Paint.ANTI_ALIAS_FLAG))
+            x += w + gap
+        }
     }
 }
 
 class MainActivity : Activity() {
+    private var challengeWeb: WebView? = null
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK); setPadding(48, 96, 48, 48) }
-        root.addView(DotText(this, "МОСТ"), LinearLayout.LayoutParams(-1, 280))
-        val start = Button(this).apply {
-            text = "Подключить часы"; setTextColor(Color.WHITE); isAllCaps = false
-            background = GradientDrawable().apply { setColor(Color.rgb(215, 25, 33)); cornerRadius = 100f }
-            setOnClickListener { startForegroundService(Intent(context, BridgeService::class.java)) }
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        val verifyUrl = intent.getStringExtra("verify_url")
+        if (!verifyUrl.isNullOrBlank()) {
+            showVerification(verifyUrl)
+        } else {
+            showHome()
         }
-        root.addView(start, LinearLayout.LayoutParams(-1, 160))
-        val log = TextView(this).apply { setTextColor(Color.LTGRAY); typeface = Typeface.MONOSPACE; setPadding(0, 48, 0, 0) }
-        root.addView(ScrollView(this).apply { addView(log) })
-        setContentView(root)
-        BridgeService.listener = { log.text = BridgeService.lines.joinToString("\n\n") }
-        BridgeService.listener?.invoke()
     }
-    override fun onDestroy() { BridgeService.listener = null; super.onDestroy() }
+
+    private fun base(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setBackgroundColor(Color.BLACK)
+        setPadding(28, 36, 28, 24)
+    }
+
+    private fun showHome() {
+        val root = base()
+        root.addView(DotText(this, "DOT BROWSER"), LinearLayout.LayoutParams(-1, 150))
+        val start = DotButton(this, "ПОДКЛЮЧИТЬ ЧАСЫ", true)
+        root.addView(start, LinearLayout.LayoutParams(-1, 64).apply { topMargin = 24 })
+        start.setOnClickListener { startForegroundService(Intent(this, BridgeService::class.java)) }
+        val log = DotText(this, BridgeService.lines.joinToString("\\n"))
+        root.addView(ScrollView(this).apply { addView(log) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        BridgeService.listener = { runOnUiThread { log.value = BridgeService.lines.joinToString("\\n") } }
+        setContentView(root)
+    }
+
+    private fun showVerification(url: String) {
+        val root = base()
+        root.addView(DotText(this, "ПРОВЕРЬТЕ СТРАНИЦУ НА ТЕЛЕФОНЕ"), LinearLayout.LayoutParams(-1, 90))
+        val web = WebView(this)
+        challengeWeb = web
+        CookieManager.getInstance().setAcceptCookie(true)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.loadsImagesAutomatically = true
+        web.webChromeClient = WebChromeClient()
+        web.loadUrl(url)
+        root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        val retry = DotButton(this, "ГОТОВО  ПОВТОРИТЬ", true)
+        root.addView(retry, LinearLayout.LayoutParams(-1, 60).apply { topMargin = 12 })
+        retry.setOnClickListener {
+            CookieManager.getInstance().flush()
+            startService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_RETRY))
+            finish()
+        }
+        setContentView(root)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val url = intent.getStringExtra("verify_url")
+        if (!url.isNullOrBlank()) showVerification(url)
+    }
+
+    override fun onDestroy() {
+        BridgeService.listener = null
+        challengeWeb?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
+        super.onDestroy()
+    }
 }
