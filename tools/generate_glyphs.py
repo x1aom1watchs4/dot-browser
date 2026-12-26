@@ -2,7 +2,6 @@
 """Generate compact dot-matrix glyph PNGs for the watch and Android UI."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ROOT / "watch/src/common/glyphs"
