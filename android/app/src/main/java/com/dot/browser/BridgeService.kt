@@ -232,25 +232,31 @@ class BridgeService : Service() {
           });
           return {t:'h',url:location.href,title:title,icon:icon,text:pageText,html:root.outerHTML.slice(0,24000)};
         })()"""
-        var scheduled = false
-        fun extract() {
-            if (request != seq || scheduled) return
-            scheduled = true
+        fun extract(attempt: Int = 0) {
+            if (request != seq) return
             web.evaluateJavascript(js) { raw ->
                 if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
-                if (result == null) error("Не удалось прочитать HTML страницы")
-                else {
-                    send(result)
-                    log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                if (result == null) {
+                    if (attempt < 4) main.postDelayed({ extract(attempt + 1) }, 1400)
+                    else error("Не удалось прочитать HTML страницы")
+                } else {
+                    val textLength = result.optString("text").length
+                    val htmlLength = result.optString("html").length
+                    if (textLength < 24 && htmlLength < 500 && attempt < 4) {
+                        main.postDelayed({ extract(attempt + 1) }, 1400)
+                    } else {
+                        send(result)
+                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                    }
                 }
             }
         }
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1000) }
+            override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1600) }
         }
         web.loadUrl(url)
-        main.postDelayed({ extract() }, 18000)
+        main.postDelayed({ extract(4) }, 12000)
     }
 
     private fun error(s: String) {
