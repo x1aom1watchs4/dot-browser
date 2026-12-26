@@ -199,26 +199,26 @@ export default {
 }
 </script>
 <style>
-.root { width: 466px; height: 466px; background-color: #f7f9fc; border-radius: 233px; overflow: hidden; }
-.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #f7f9fc; }
-.accent { width: 1px; height: 1px; margin-top: 10px; background-color: #f7f9fc; }
-.query { width: 350px; height: 36px; margin-top: 3px; border: 1px solid #d8e2f0; border-radius: 18px; background-color: #edf2fa; flex-direction: row; align-items: center; justify-content: center; }
+.root { width: 466px; height: 466px; background-color: #101318; border-radius: 233px; overflow: hidden; }
+.screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #101318; }
+.accent { width: 1px; height: 1px; margin-top: 10px; background-color: #101318; }
+.query { width: 350px; height: 36px; margin-top: 3px; border: 1px solid #465365; border-radius: 18px; background-color: #202630; flex-direction: row; align-items: center; justify-content: center; }
 .hint { height: 18px; margin-top: 2px; margin-bottom: 2px; flex-direction: row; align-items: center; justify-content: center; }
 .quick-row { height: 36px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.quick { min-width: 126px; height: 34px; border-radius: 17px; background-color: #e8f0fe; border: 1px solid #d3e3fd; }
+.quick { min-width: 126px; height: 34px; border-radius: 17px; background-color: #26374c; border: 1px solid #315b91; }
 .keyboard-row { height: 42px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.key { width: 34px; height: 40px; margin: 0 1px; border: 1px solid #d8e2f0; border-radius: 12px; background-color: #ffffff; align-items: center; justify-content: center; }
+.key { width: 34px; height: 40px; margin: 0 1px; border: 1px solid #465365; border-radius: 12px; background-color: #252c37; align-items: center; justify-content: center; }
 .key-image { width: 18px; height: 24px; }
 .controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 2px; }
-.pill { min-width: 42px; height: 40px; border: 1px solid #d8e2f0; border-radius: 14px; background-color: #e8eef7; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
+.pill { min-width: 42px; height: 40px; border: 1px solid #465365; border-radius: 14px; background-color: #293442; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
 .button-image { width: 17px; height: 22px; margin: 0 1px; } .inline-glyph { width: 13px; height: 17px; margin: 0 1px; }
 .space { width: 126px; }
-.go { width: 136px; height: 40px; border-color: #c2d7f7; background-color: #d3e3fd; margin-top: 5px; }
+.go { width: 136px; height: 40px; border-color: #6d94c8; background-color: #315b91; margin-top: 5px; }
 .topbar { width: 380px; height: 56px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 26px; }
 .back { width: 100px; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
 .content { width: 360px; height: 286px; flex-direction: column; overflow: hidden; }
-.result { width: 360px; height: 78px; border: 1px solid #dce3ed; border-radius: 16px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #ffffff; }
+.result { width: 360px; height: 78px; border: 1px solid #465365; border-radius: 16px; margin-bottom: 7px; padding: 4px 8px; flex-direction: column; justify-content: center; background-color: #252c37; }
 .result-title { width: 340px; height: 24px; flex-direction: row; align-items: center; } .glyph-line { height: 22px; flex-direction: row; align-items: center; } .result-glyph { width: 13px; height: 18px; margin-right: 1px; }
 .result-domain { width: 340px; height: 16px; flex-direction: row; align-items: center; } .domain-glyph { width: 9px; height: 12px; margin-right: 1px; }
 .pager { width: 280px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 3px; }
