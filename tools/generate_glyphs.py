@@ -32,8 +32,7 @@ def render(ch):
     image = Image.new("RGBA", (width, height * scale), (0, 0, 0, 0))
     x = pad - box[0]
     baseline = 44 * scale
-    y = baseline - box[1]
-    ImageDraw.Draw(image).text((x, y), ch, font=font, fill=(255, 255, 255, 255), anchor="ls")
+    ImageDraw.Draw(image).text((x, baseline), ch, font=font, fill=(255, 255, 255, 255), anchor="ls")
     return image.resize((max(1, round(width / scale)), height), Image.Resampling.LANCZOS)
 
 chars = set(CHARS) | {"?"}
