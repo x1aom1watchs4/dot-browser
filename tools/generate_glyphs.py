@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ROOT / "watch/src/common/glyphs"
 ANDROID = ROOT / "android/app/src/main/assets/glyphs"
-WATCH_BLUE = ROOT / "watch/src/common/glyphs-blue"\nWATCH_DARK = ROOT / "watch/src/common/glyphs-dark"
+WATCH_BLUE = ROOT / "watch/src/common/glyphs-blue"
+WATCH_DARK = ROOT / "watch/src/common/glyphs-dark"
 CHARS = r"""АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&'"№…—–⌫‹›"""
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
