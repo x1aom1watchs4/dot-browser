@@ -19,90 +19,8 @@ import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
 import kotlin.math.max
 
-private object DotGlyphs {
-    private val cache = HashMap<String, Bitmap>()
-    fun bitmap(context: Context, ch: Char): Bitmap? {
-        val code = ch.code.toString(16).uppercase().padStart(4, '0')
-        val supported = ch in 'А'..'Я' || ch in 'а'..'я' || ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch in "Ёё .,!?;:()[]{}<>+-=*/\\_@#$%&'\"№…—–"
-        val name = if (supported) "$code.png" else "003F.png"
-        return cache[name] ?: runCatching {
-            context.assets.open("glyphs/$name").use { BitmapFactory.decodeStream(it) }
-        }.getOrNull()?.also { cache[name] = it }
-    }
-}
-
-class DotText(context: Context, initial: String = "") : View(context) {
-    var value: String = initial
-        set(v) { field = v; invalidate() }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val gap = 3f
-    private val glyphW = 26f
-    private val glyphH = 34f
-    private val lineH = 40f
-    init { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val maxChars = max(1, ((width - paddingLeft - paddingRight) / (glyphW + gap)).toInt())
-        val lines = ArrayList<String>()
-        value.split("\\n").forEach { paragraph ->
-            var line = ""
-            paragraph.split(" ").forEach { word ->
-                if (line.isNotEmpty() && line.length + word.length + 1 > maxChars) {
-                    lines.add(line); line = ""
-                }
-                var rest = word
-                while (rest.length > maxChars) {
-                    if (line.isNotEmpty()) { lines.add(line); line = "" }
-                    lines.add(rest.take(maxChars)); rest = rest.drop(maxChars)
-                }
-                if (rest.isNotEmpty()) line += (if (line.isEmpty()) "" else " ") + rest
-            }
-            if (line.isNotEmpty() || paragraph.isEmpty()) lines.add(line)
-        }
-        val visible = lines.take(max(1, ((height - paddingTop - paddingBottom) / lineH).toInt()))
-        val totalW = max(1, visible.maxOfOrNull { it.length } ?: 1) * (glyphW + gap)
-        var y = paddingTop.toFloat()
-        visible.forEach { line ->
-            var x = paddingLeft + max(0f, (width - paddingLeft - paddingRight - totalW) / 2f)
-            line.forEach { ch ->
-                val bmp = DotGlyphs.bitmap(context, ch) ?: DotGlyphs.bitmap(context, '?')
-                if (bmp != null) canvas.drawBitmap(bmp, null, RectF(x, y, x + glyphW, y + glyphH), dotPaint)
-                x += glyphW + gap
-            }
-            y += lineH
-        }
-    }
-}
-
-class DotButton(context: Context, private val label: String, private val red: Boolean = false) : View(context) {
-    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 2f; color = if (red) Color.rgb(230,32,42) else Color.rgb(90,90,90)
-    }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL; color = if (red) Color.rgb(230,32,42) else Color.BLACK
-    }
-    init { isClickable = true; isFocusable = true; minimumHeight = 52 }
-    override fun onDraw(canvas: Canvas) {
-        val r = height / 2f - 2f
-        canvas.drawRoundRect(2f, 2f, width - 2f, height - 2f, r, r, fill)
-        canvas.drawRoundRect(2f, 2f, width - 2f, height - 2f, r, r, border)
-        val chars = label.take(12)
-        val w = 20f; val h = 26f; val gap = 2f
-        val total = chars.length * (w + gap) - gap
-        var x = (width - total) / 2f
-        val y = (height - h) / 2f
-        chars.forEach { ch ->
-            val bmp = DotGlyphs.bitmap(context, ch) ?: DotGlyphs.bitmap(context, '?')
-            if (bmp != null) canvas.drawBitmap(bmp, null, RectF(x, y, x + w, y + h), Paint(Paint.ANTI_ALIAS_FLAG))
-            x += w + gap
-        }
-    }
-}
-
 class MainActivity : Activity() {
     private var challengeWeb: WebView? = null
-    private var connectionLog: DotText? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -158,7 +76,6 @@ class MainActivity : Activity() {
             gravity = Gravity.TOP or Gravity.START
             setLineSpacing(8f, 1f)
         }
-        connectionLog = null
         root.addView(ScrollView(this).apply {
             isFillViewport = true
             addView(log, -1, -2)
