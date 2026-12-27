@@ -223,14 +223,14 @@ export default {
     if (d.t === 'h') this.displayHtmlPage(d)
   },
   displayHtmlPage(d) {
-    const parsed = dotEngine.parse(d.html || '', d.scripts || [])
+    const parsed = dotEngine.parse(d.html || '', d.scripts || [], d.css || '')
     const rows = []
     const addText = (text, heading, url) => {
       const value = String(text || '').replace(/\s+/g, ' ').trim()
       if (!value) return
       const max = heading ? 25 : 28
       this.makeLines(value, max).slice(0, 5).forEach((line) => {
-        rows.push({ n: value, u: url || '', h: false, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, url ? 'blue' : 'dark') })
+        rows.push({ n: value, u: url || '', h: !!heading, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, url ? 'blue' : 'dark') })
       })
     }
     const addLinksAndImages = (node) => {
