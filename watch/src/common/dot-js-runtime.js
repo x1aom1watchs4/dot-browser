@@ -84,19 +84,19 @@ function run(root, scripts) {
 
     let interpreter
     const nodeHandles = []
-    function makeNative(fn) {
-      return interpreter.createNativeFunction(fn)
+    function makeNative(vm, fn) {
+      return vm.createNativeFunction(fn)
     }
-    function makeHandle(nativeNode) {
-      const handle = interpreter.createObjectProto(interpreter.OBJECT_PROTO)
+    function makeHandle(vm, nativeNode) {
+      const handle = vm.createObjectProto(vm.OBJECT_PROTO)
       nodeHandles.push({ handle: handle, node: nativeNode })
       const getter = function (read) {
-        return makeNative(function () { return read(nativeNode) })
+        return makeNative(vm, function () { return read(nativeNode) })
       }
       const setter = function (write) {
-        return makeNative(function (value) { write(nativeNode, value) })
+        return makeNative(vm, function (value) { write(nativeNode, value) })
       }
-      interpreter.setProperty(handle, 'textContent', undefined, {
+      vm.setProperty(handle, 'textContent', vm.VALUE_IN_DESCRIPTOR, {
         get: getter(function (node) { return collectText(node) }),
         set: setter(function (node, value) { setText(node, value) }),
         enumerable: true,
@@ -130,7 +130,7 @@ function run(root, scripts) {
         const bodyNode = root
         vm.setProperty(document, 'getElementById', vm.createNativeFunction(function (id) {
           const node = findById(root, String(id || ''))
-          return node ? makeHandle(node) : null
+          return node ? makeHandle(vm, node) : null
         }))
         vm.setProperty(document, 'querySelector', vm.createNativeFunction(function (selector) {
           const node = findBySelector(root, selector)
@@ -139,14 +139,15 @@ function run(root, scripts) {
         vm.setProperty(document, 'createElement', vm.createNativeFunction(function (tag) {
           const name = String(tag || 'div').toLowerCase()
           if (!/^[a-z][a-z0-9-]{0,20}$/.test(name)) return null
-          return makeHandle({ tag: name, attrs: {}, style: {}, children: [] })
+          return makeHandle(vm, { tag: name, attrs: {}, style: {}, children: [] })
         }))
-        vm.setProperty(document, 'body', makeHandle(bodyNode))
-        vm.setProperty(document, 'documentElement', makeHandle(root))
-        vm.setProperty(document, 'title', root.title || '', {
+        vm.setProperty(document, 'body', makeHandle(vm, bodyNode))
+        vm.setProperty(document, 'documentElement', makeHandle(vm, root))
+        vm.setProperty(document, 'title', vm.VALUE_IN_DESCRIPTOR, {
+          get: vm.createNativeFunction(function () { return root.title || '' }),
+          set: vm.createNativeFunction(function (value) { root.title = String(value).slice(0, 120) }),
           configurable: true,
-          enumerable: true,
-          writable: true
+          enumerable: true
         })
         vm.setProperty(globalObject, 'document', document)
         vm.setProperty(globalObject, 'window', globalObject)
