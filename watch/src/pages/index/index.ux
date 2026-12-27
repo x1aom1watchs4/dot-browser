@@ -204,7 +204,13 @@ export default {
     const d = typeof raw === 'string' ? JSON.parse(raw) : raw
     if (d.t === 'chunk') {
       const id = String(d.id)
-      if (!this.chunkTransfers[id]) this.chunkTransfers[id] = { total: Number(d.n), parts: [], received: 0 }
+      if (!this.chunkTransfers[id]) {
+        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 40) {
+          this.setStatus('ПЕРЕДАЧА СЛИШКОМ БОЛЬШАЯ')
+          return
+        }
+        this.chunkTransfers[id] = { total: Number(d.n), parts: [], received: 0 }
+      }
       const transfer = this.chunkTransfers[id]
       const index = Number(d.i)
       if (transfer.total !== Number(d.n) || index < 0 || index >= transfer.total) {
@@ -253,13 +259,21 @@ export default {
     this.pageUrl = d.url || this.pageUrl
     const blocks = Array.isArray(d.blocks) ? d.blocks.slice(0, 40) : []
     let images = 0
+    let glyphBudget = 360
     this.items = blocks.map((b) => {
       const isImage = b.type === 'image' && b.src && images < 3
       if (isImage) images++
-      const label = String(b.text || (b.tag === 'video' ? 'ВИДЕО' : b.tag === 'canvas' ? 'ГРАФИКА' : '')).slice(0, 120)
-      const lines = label ? this.makeLines(label, 25).slice(0, 3).map((line) => this.glyphs(line, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')) : null
+      const label = String(b.text || (b.tag === 'video' ? 'ВИДЕО' : b.tag === 'canvas' ? 'ГРАФИКА' : '')).slice(0, 48)
+      let lines = null
+      if (label && glyphBudget > 0) {
+        lines = this.makeLines(label, 18).slice(0, 2).map((line) => {
+          const clipped = line.slice(0, glyphBudget)
+          glyphBudget -= clipped.length
+          return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
+        }).filter((line) => line.length)
+      }
       return { id: String(b.id || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
-    }).filter((item) => item.lines || item.image)
+    }).filter((item) => item.lines && item.lines.length || item.image)
     this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace(/^https?:\\/\\//, '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
     this.page = 0
