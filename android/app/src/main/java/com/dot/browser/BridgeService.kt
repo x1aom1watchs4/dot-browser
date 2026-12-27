@@ -483,6 +483,7 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        imageWorker.shutdownNow()
         if (::web.isInitialized) {
             web.stopLoading()
             web.destroy()
