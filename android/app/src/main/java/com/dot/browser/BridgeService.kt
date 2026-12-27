@@ -154,7 +154,9 @@ class BridgeService : Service() {
                       for(var i=0;i<fields.length;i++){
                         var el=fields[i], key=el.name||el.id;
                         if(key && Object.prototype.hasOwnProperty.call(values,key)){
-                          el.value=values[key];
+                          var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+                          var descriptor=Object.getOwnPropertyDescriptor(proto,'value');
+                          if(descriptor&&descriptor.set)descriptor.set.call(el,values[key]);else el.value=values[key];
                           try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
                         }
                       }
