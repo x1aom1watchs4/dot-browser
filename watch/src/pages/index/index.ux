@@ -289,7 +289,7 @@ export default {
     let renderedLines = 0
     const maxRenderedLines = 36
     let renderedImages = 0
-    const maxRenderedImages = 12
+    const maxRenderedImages = 3
     const addText = (text, heading, url) => {
       const value = String(text || '').replace(/\s+/g, ' ').trim()
       if (!value || renderedLines >= maxRenderedLines) return
@@ -382,12 +382,12 @@ export default {
     if (!rows.length) {
       this.setStatus('НЕТ ТЕКСТА СТРАНИЦЫ')
       const fallback = d.text ? String(d.text).slice(0, 2400) : 'Сайт не передал содержимое. Возможно, страница загружается динамически или блокирует чтение.'
-      this.items = this.makeLines(fallback, 28).slice(0, 80).map((line) => ({
+      this.items = this.makeLines(fallback, 28).slice(0, 40).map((line) => ({
         n: line, u: '', h: false, lines: this.glyphs(line, 19, 22, 'dark')
       }))
       if (!this.items.length) this.items = [{ n: '', u: '', h: false, lines: this.glyphs('НЕТ СОДЕРЖИМОГО СТРАНИЦЫ', 18, 21, 'dark') }]
     } else {
-      this.items = rows.slice(0, 240)
+      this.items = rows.slice(0, 40)
     }
     const title = String(d.title || d.url || 'САЙТ').replace(/^https?:\/\//, '').slice(0, 24)
     this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17, 'blue')
