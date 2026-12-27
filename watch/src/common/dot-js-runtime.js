@@ -1,24 +1,20 @@
 /*
- * Dot JS compatibility runtime for Xiaomi Vela.
+ * Dot JS runtime for Xiaomi Vela.
  *
- * A deliberately small, budgeted interpreter for safe, literal DOM updates.
- * It does NOT use eval/Function and is NOT a general ECMAScript engine.
- * Unsupported statements are ignored; page HTML remains available.
+ * Uses JS-Interpreter (Apache-2.0) + Acorn (MIT) to execute page scripts
+ * as isolated ES5 programs. No host eval/Function is used. The interpreter
+ * receives only the explicitly installed DOM compatibility objects.
  */
-const BUDGET = { scripts: 8, chars: 4096, operations: 32, value: 512 }
+import './vendor/acorn'
+import Interpreter from './vendor/js-interpreter'
 
-function literal(source) {
-  const s = String(source || '').trim()
-  if (s.length > BUDGET.value) return null
-  if ((s.charAt(0) === "'" && s.charAt(s.length - 1) === "'") ||
-      (s.charAt(0) === '"' && s.charAt(s.length - 1) === '"')) {
-    return s.slice(1, -1).replace(/\\n/g, '\n').replace(/\\t/g, '\t')
-      .replace(/\\(['"\\])/g, '$1')
-  }
-  if (s === 'true') return 'true'
-  if (s === 'false') return 'false'
-  if (/^\d+(?:\.\d+)?$/.test(s)) return s
-  return null
+const LIMITS = {
+  scripts: 8,
+  chars: 8192,
+  stepsPerScript: 6000,
+  totalSteps: 18000,
+  nodes: 400,
+  text: 8000
 }
 
 function walk(node, fn) {
@@ -27,66 +23,165 @@ function walk(node, fn) {
   ;(node.children || []).forEach(function (child) { walk(child, fn) })
 }
 
+function collectText(node) {
+  if (!node) return ''
+  if (node.tag === '#text') return node.text || ''
+  return (node.children || []).map(collectText).join('')
+}
+
 function setText(node, value) {
-  node.children = [{ tag: '#text', text: String(value).slice(0, BUDGET.value), children: [] }]
+  const text = String(value == null ? '' : value).slice(0, LIMITS.text)
+  node.children = text ? [{ tag: '#text', text: text, children: [] }] : []
 }
 
 function findById(root, id) {
-  let found = null
+  let result = null
   walk(root, function (node) {
-    if (!found && node.attrs && node.attrs.id === id) found = node
+    if (!result && node.attrs && node.attrs.id === id) result = node
   })
-  return found
+  return result
+}
+
+function findBySelector(root, selector) {
+  const s = String(selector || '').trim()
+  if (!s || s.length > 80) return null
+  if (s.charAt(0) === '#') return findById(root, s.slice(1))
+  let result = null
+  walk(root, function (node) {
+    if (result || !node || node.tag === '#text') return
+    const attrs = node.attrs || {}
+    if (s.charAt(0) === '.') {
+      if (String(attrs.class || '').split(/\\s+/).indexOf(s.slice(1)) >= 0) result = node
+    } else if (/^[a-z][a-z0-9-]*$/i.test(s) && node.tag === s.toLowerCase()) {
+      result = node
+    }
+  })
+  return result
 }
 
 function run(root, scripts) {
-  let chars = 0
-  let operations = 0
-  const report = { scripts: 0, operations: 0, skipped: 0, budgetExceeded: false }
-  ;(scripts || []).slice(0, BUDGET.scripts).forEach(function (code) {
+  const report = {
+    engine: 'JS-Interpreter ES5',
+    scripts: 0,
+    steps: 0,
+    executed: 0,
+    errors: 0,
+    budgetExceeded: false,
+    unsupported: []
+  }
+  const list = (scripts || []).slice(0, LIMITS.scripts)
+  let totalChars = 0
+
+  list.forEach(function (source) {
     if (report.budgetExceeded) return
-    chars += code.length
-    if (chars > BUDGET.chars) {
+    const code = String(source || '')
+    totalChars += code.length
+    if (totalChars > LIMITS.chars) {
       report.budgetExceeded = true
       return
     }
-    report.scripts++
-    // Supported subset: literal text assignments to an element selected by id,
-    // plus document.title and document.body.textContent.
-    const re = /document\.(?:getElementById\((['"])([A-Za-z0-9_:-]{1,64})\1\)|title|body\.textContent)\s*(?:\.textContent|\.innerText)?\s*=\s*(['"])([\s\S]*?)\3\s*;?/g
-    let match
-    while ((match = re.exec(code)) !== null) {
-      if (++operations > BUDGET.operations) {
-        report.budgetExceeded = true
-        break
-      }
-      const targetExpr = match[0].slice(0, match[0].indexOf('=')).trim()
-      const value = literal(match[3] + match[4] + match[3])
-      if (value === null) { report.skipped++; continue }
-      let target = null
-      if (targetExpr === 'document.title') {
-        root.title = value
-        report.operations++
-        continue
-      }
-      if (targetExpr === 'document.body.textContent' || targetExpr === 'document.body.innerText') {
-        target = root
-      } else {
-        const idMatch = targetExpr.match(/getElementById\(['"]([A-Za-z0-9_:-]{1,64})['"]\)/)
-        if (idMatch) target = findById(root, idMatch[1])
-      }
-      if (target) {
-        setText(target, value)
-        report.operations++
-      } else {
-        report.skipped++
-      }
+    if (!code.trim()) return
+
+    let interpreter
+    const nodeHandles = []
+    function makeNative(fn) {
+      return interpreter.createNativeFunction(fn)
     }
-    // Any non-empty script with no supported statement is explicitly counted.
-    if (code.trim() && !/document\./.test(code)) report.skipped++
+    function makeHandle(nativeNode) {
+      const handle = interpreter.createObjectProto(interpreter.OBJECT_PROTO)
+      nodeHandles.push({ handle: handle, node: nativeNode })
+      const getter = function (read) {
+        return makeNative(function () { return read(nativeNode) })
+      }
+      const setter = function (write) {
+        return makeNative(function (value) { write(nativeNode, value) })
+      }
+      interpreter.setProperty(handle, 'textContent', undefined, {
+        get: getter(function (node) { return collectText(node) }),
+        set: setter(function (node, value) { setText(node, value) }),
+        enumerable: true,
+        configurable: true
+      })
+      interpreter.setProperty(handle, 'innerText', undefined, {
+        get: getter(function (node) { return collectText(node) }),
+        set: setter(function (node, value) { setText(node, value) }),
+        enumerable: true,
+        configurable: true
+      })
+      interpreter.setProperty(handle, 'id', nativeNode.attrs && nativeNode.attrs.id || '')
+      interpreter.setProperty(handle, 'className', nativeNode.attrs && nativeNode.attrs.class || '')
+      interpreter.setProperty(handle, 'tagName', String(nativeNode.tag || '').toUpperCase())
+      interpreter.setProperty(handle, 'getAttribute', makeNative(function (name) {
+        return nativeNode.attrs ? String(nativeNode.attrs[String(name)] || '') : ''
+      }))
+      interpreter.setProperty(handle, 'setAttribute', makeNative(function (name, value) {
+        if (!nativeNode.attrs) nativeNode.attrs = {}
+        const key = String(name).toLowerCase()
+        if (key === 'id' || key === 'class' || key === 'title' || key === 'alt') {
+          nativeNode.attrs[key] = String(value).slice(0, 256)
+        }
+      }))
+      return handle
+    }
+
+    try {
+      interpreter = new Interpreter(code, function (vm, globalObject) {
+        const document = vm.createObjectProto(vm.OBJECT_PROTO)
+        const bodyNode = root
+        vm.setProperty(document, 'getElementById', vm.createNativeFunction(function (id) {
+          const node = findById(root, String(id || ''))
+          return node ? makeHandle(node) : null
+        }))
+        vm.setProperty(document, 'querySelector', vm.createNativeFunction(function (selector) {
+          const node = findBySelector(root, selector)
+          return node ? makeHandle(node) : null
+        }))
+        vm.setProperty(document, 'createElement', vm.createNativeFunction(function (tag) {
+          const name = String(tag || 'div').toLowerCase()
+          if (!/^[a-z][a-z0-9-]{0,20}$/.test(name)) return null
+          return makeHandle({ tag: name, attrs: {}, style: {}, children: [] })
+        }))
+        vm.setProperty(document, 'body', makeHandle(bodyNode))
+        vm.setProperty(document, 'documentElement', makeHandle(root))
+        vm.setProperty(document, 'title', root.title || '', {
+          configurable: true,
+          enumerable: true,
+          writable: true
+        })
+        vm.setProperty(globalObject, 'document', document)
+        vm.setProperty(globalObject, 'window', globalObject)
+        vm.setProperty(globalObject, 'self', globalObject)
+        const consoleObject = vm.createObjectProto(vm.OBJECT_PROTO)
+        vm.setProperty(consoleObject, 'log', vm.createNativeFunction(function () {}))
+        vm.setProperty(consoleObject, 'warn', vm.createNativeFunction(function () {}))
+        vm.setProperty(consoleObject, 'error', vm.createNativeFunction(function () {}))
+        vm.setProperty(globalObject, 'console', consoleObject)
+      })
+      // Do not use the interpreter's worker-based RegExp timeout: Vela apps
+      // do not expose Web Workers. Reject regexp literals rather than risk a
+      // catastrophic native regexp blocking the watch.
+      interpreter.REGEXP_MODE = 0
+      let scriptSteps = 0
+      while (scriptSteps < LIMITS.stepsPerScript &&
+             report.steps < LIMITS.totalSteps &&
+             interpreter.step()) {
+        scriptSteps++
+        report.steps++
+      }
+      if (interpreter.stateStack.length && scriptSteps >= LIMITS.stepsPerScript) {
+        report.budgetExceeded = true
+      }
+      if (report.steps >= LIMITS.totalSteps) report.budgetExceeded = true
+      report.scripts++
+      report.executed++
+      root.title = root.title || ''
+    } catch (error) {
+      report.scripts++
+      report.errors++
+      report.unsupported.push(String(error && error.message || 'Script error').slice(0, 100))
+    }
   })
-  report.operations = Math.min(operations, BUDGET.operations)
   return report
 }
 
-export default { run: run, limits: BUDGET }
+export default { run: run, limits: LIMITS }
