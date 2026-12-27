@@ -131,7 +131,7 @@ function applyRules(node, rules) {
 function parse(html) {
   const rawSource = String(html || '').slice(0, LIMITS.html)
   const scripts = []
-  const source = rawSource.replace(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi, function (_, code) {
+  const source = rawSource.replace(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi, function (_, code) {
     if (scripts.length < dotJsRuntime.limits.scripts) scripts.push(code.slice(0, dotJsRuntime.limits.chars))
     return ''
   })
