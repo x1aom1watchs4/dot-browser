@@ -128,9 +128,9 @@ function applyRules(node, rules) {
   Object.assign(node.style, parseDeclarations(attrs.style || ''))
 }
 
-function parse(html) {
+function parse(html, extraScripts, extraCss) {
   const rawSource = String(html || '').slice(0, LIMITS.html)
-  const scripts = []
+  const scripts = (extraScripts || []).slice(0, dotJsRuntime.limits.scripts).map(function (code) { return String(code || '').slice(0, dotJsRuntime.limits.chars) })
   const source = rawSource.replace(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi, function (_, code) {
     if (scripts.length < dotJsRuntime.limits.scripts) scripts.push(code.slice(0, dotJsRuntime.limits.chars))
     return ''
@@ -199,7 +199,7 @@ function parse(html) {
     if (!VOID_TAGS[tag] && stack.length < LIMITS.depth) stack.push(node)
   })
 
-  const rules = parseStylesheet(styleChunks.join('\n'))
+  const rules = parseStylesheet(styleChunks.join('\n') + '\n' + String(extraCss || '').slice(0, LIMITS.css))
   function styleTree(node) {
     if (!node || !node.children) return
     node.children.forEach(function (child) {
