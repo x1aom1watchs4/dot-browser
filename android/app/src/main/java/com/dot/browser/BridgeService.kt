@@ -7,6 +7,13 @@ import android.os.*
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 import com.xiaomi.xms.wearable.Wearable
 import com.xiaomi.xms.wearable.auth.Permission
 import com.xiaomi.xms.wearable.message.OnMessageReceivedListener
@@ -27,6 +34,7 @@ class BridgeService : Service() {
     private var pendingQuery: String? = null
     private var transferId = 0
     private val formValues = mutableMapOf<String, String>()
+    private val imageWorker = Executors.newSingleThreadExecutor()
 
     private fun log(s: String) {
         lines.add(0, s)
@@ -88,6 +96,84 @@ class BridgeService : Service() {
             .addOnFailureListener { log("Не отправлено: ${it.message}") }
     }
 
+
+    // Download at most three visible page images on the phone and create tiny JPEGs for Vela.
+    private fun makeWatchThumbnail(source: String): String? {
+        val uri = runCatching { Uri.parse(source) }.getOrNull() ?: return null
+        if (uri.scheme != "https" && uri.scheme != "http") return null
+        val connection = URL(source).openConnection() as? HttpURLConnection ?: return null
+        return try {
+            connection.connectTimeout = 5000
+            connection.readTimeout = 5000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", web.settings.userAgentString)
+            CookieManager.getInstance().getCookie(source)?.let { connection.setRequestProperty("Cookie", it) }
+            connection.connect()
+            if (connection.responseCode !in 200..299) return null
+            if (connection.contentLength > 5 * 1024 * 1024) return null
+            val bytes = connection.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 5 * 1024 * 1024) return null
+                    out.write(buffer, 0, count)
+                }
+                out.toByteArray()
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / sample > 240 || bounds.outHeight / sample > 180) sample *= 2
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565 }) ?: return null
+            try {
+                var current = bitmap
+                if (current.width > 240 || current.height > 180) {
+                    val scale = minOf(240f / current.width, 180f / current.height)
+                    current = Bitmap.createScaledBitmap(current, (current.width * scale).toInt().coerceAtLeast(1),
+                        (current.height * scale).toInt().coerceAtLeast(1), true)
+                }
+                var quality = 72
+                var encoded = ByteArrayOutputStream()
+                do {
+                    encoded = ByteArrayOutputStream()
+                    current.compress(Bitmap.CompressFormat.JPEG, quality, encoded)
+                    quality -= 8
+                } while (encoded.size() > 15 * 1024 && quality >= 32)
+                if (current !== bitmap) current.recycle()
+                if (encoded.size() > 15 * 1024) return null
+                "data:image/jpeg;base64," + Base64.encodeToString(encoded.toByteArray(), Base64.NO_WRAP)
+            } finally {
+                bitmap.recycle()
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun attachWatchThumbnails(result: JSONObject, request: Int) {
+        val blocks = result.optJSONArray("blocks") ?: run { sendChunked(result); return }
+        val candidates = (0 until blocks.length()).mapNotNull { index ->
+            blocks.optJSONObject(index)?.takeIf { it.optString("type") == "image" && it.optString("src").isNotBlank() }
+        }.take(3)
+        if (candidates.isEmpty()) { sendChunked(result); return }
+        imageWorker.execute {
+            candidates.forEach { block ->
+                val thumb = makeWatchThumbnail(block.optString("src"))
+                block.put("src", thumb ?: "")
+            }
+            main.post {
+                if (request == seq) sendChunked(result)
+            }
+        }
+    }
 
     // Keep interconnect packets small; the watch reassembles large page payloads.
     private fun sendChunked(o: JSONObject) {
@@ -267,8 +353,7 @@ class BridgeService : Service() {
             if (request != seq || scheduled) return
             scheduled = true
             web.evaluateJavascript(js) { raw ->
-                extractionRunning = false
-                if (request != seq || pageSent) return@evaluateJavascript
+                if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (!isFallback) searchDuckDuckGo(q) else error("Не удалось прочитать результаты")
@@ -365,7 +450,8 @@ class BridgeService : Service() {
             if (request != seq || pageSent || extractionRunning) return
             extractionRunning = true
             web.evaluateJavascript(js) { raw ->
-                if (request != seq) return@evaluateJavascript
+                extractionRunning = false
+                if (request != seq || pageSent) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (attempt < 4) main.postDelayed({ extract(attempt + 1) }, 1400)
@@ -378,7 +464,7 @@ class BridgeService : Service() {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
                         pageSent = true
-                        sendChunked(result)
+                        if (result.optString("t") == "b") attachWatchThumbnails(result, request) else sendChunked(result)
                         log(if (result.optString("t") == "b") "Передано блоков: $blockCount" else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
                 }
@@ -397,6 +483,7 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        imageWorker.shutdownNow()
         if (::web.isInitialized) {
             web.stopLoading()
             web.destroy()

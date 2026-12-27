@@ -205,7 +205,7 @@ export default {
     if (d.t === 'chunk') {
       const id = String(d.id)
       if (!this.chunkTransfers[id]) {
-        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 40) {
+        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 120) {
           this.setStatus('ПЕРЕДАЧА СЛИШКОМ БОЛЬШАЯ')
           return
         }
@@ -261,7 +261,9 @@ export default {
     let images = 0
     let glyphBudget = 360
     this.items = blocks.map((b) => {
-      const isImage = b.type === 'image' && b.src && images < 3
+      // Remote URLs cannot be loaded reliably by Vela <image>. Only render images
+      // after the phone bridge supplies a self-contained JPEG data URI thumbnail.
+      const isImage = b.type === 'image' && /^data:image\/jpeg;base64,/i.test(String(b.src || '')) && images < 3
       if (isImage) images++
       const label = String(b.text || (b.tag === 'video' ? 'ВИДЕО' : b.tag === 'canvas' ? 'ГРАФИКА' : '')).slice(0, 48)
       let lines = null
@@ -304,7 +306,7 @@ export default {
       if (!node || !node.children) return
       node.children.forEach((child) => {
         if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          if (renderedImages < maxRenderedImages) {
+          if (/^data:image\/jpeg;base64,/i.test(String(child.attrs.src)) && renderedImages < maxRenderedImages) {
             const parentText = dotEngine.collectText(node).replace(/\\s+/g, ' ').trim()
             const label = (child.attrs.alt || parentText).slice(0, 90)
             const isAvatar = child.attrs['data-dot-avatar'] === '1' || /avatar|profile|userpic/i.test(child.attrs.class || '')
@@ -359,7 +361,7 @@ export default {
           const label = dotEngine.collectText(child).trim() || 'Отправить'
           rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
         } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          if (renderedImages < maxRenderedImages) {
+          if (/^data:image\/jpeg;base64,/i.test(String(child.attrs.src)) && renderedImages < maxRenderedImages) {
             rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
             renderedImages++
           }
