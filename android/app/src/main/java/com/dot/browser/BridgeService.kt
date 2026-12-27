@@ -108,12 +108,15 @@ class BridgeService : Service() {
             start = end
         }
         log("Передаю страницу частями: ${parts.size}")
-        parts.forEachIndexed { index, part ->
+        fun sendPart(index: Int) {
+            if (index >= parts.size) return
             val packet = JSONObject().put("t", "chunk").put("id", id)
-                .put("i", index).put("n", parts.size).put("data", part)
+                .put("i", index).put("n", parts.size).put("data", parts[index])
             Wearable.getMessageApi(this).sendMessage(n, packet.toString().toByteArray())
+                .addOnSuccessListener { sendPart(index + 1) }
                 .addOnFailureListener { log("Ошибка передачи части ${index + 1}: ${it.message}") }
         }
+        sendPart(0)
     }
 
     private fun handle(msg: String) {
