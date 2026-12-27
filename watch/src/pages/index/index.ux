@@ -71,7 +71,7 @@ const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'RU', en: 'EN', num: '123' }
 const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '' },
+  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', chunkTransfers: {} },
   onInit() {
     this.layout()
     this.queryGlyphs = this.glyphs('ПОИСК')
@@ -176,6 +176,28 @@ export default {
   },
   receive(raw) {
     const d = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (d.t === 'chunk') {
+      const id = String(d.id)
+      if (!this.chunkTransfers[id]) this.chunkTransfers[id] = { total: Number(d.n), parts: [], received: 0 }
+      const transfer = this.chunkTransfers[id]
+      const index = Number(d.i)
+      if (transfer.total !== Number(d.n) || index < 0 || index >= transfer.total) {
+        delete this.chunkTransfers[id]
+        this.setStatus('ОШИБКА ПЕРЕДАЧИ')
+        return
+      }
+      if (typeof transfer.parts[index] !== 'string') {
+        transfer.parts[index] = String(d.data || '')
+        transfer.received++
+      }
+      if (transfer.received === transfer.total) {
+        const payload = transfer.parts.join('')
+        delete this.chunkTransfers[id]
+        try { this.receive(JSON.parse(payload)) }
+        catch (e) { this.setStatus('ПОВРЕЖДЁННЫЕ ДАННЫЕ') }
+      }
+      return
+    }
     if (this.mode === 'kb' || this.mode === 'history') return
     if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
     clearTimeout(this.timer)
@@ -201,7 +223,7 @@ export default {
     if (d.t === 'h') this.displayHtmlPage(d)
   },
   displayHtmlPage(d) {
-    const parsed = dotEngine.parse(d.html || '')
+    const parsed = dotEngine.parse(d.html || '', d.scripts || [])
     const rows = []
     const addText = (text, heading, url) => {
       const value = String(text || '').replace(/\s+/g, ' ').trim()
@@ -250,7 +272,11 @@ export default {
     }
     if (!rows.length) {
       this.setStatus('НЕТ ТЕКСТА СТРАНИЦЫ')
-      this.items = [{ n: 'Сайт не передал содержимое. Попробуйте обновить страницу или открыть её на телефоне.', u: '', lines: this.glyphs('САЙТ НЕ ПЕРЕДАЛ СОДЕРЖИМОЕ', 18, 21, 'dark') }]
+      const fallback = d.text ? String(d.text).slice(0, 2400) : 'Сайт не передал содержимое. Возможно, страница загружается динамически или блокирует чтение.'
+      this.items = this.makeLines(fallback, 28).slice(0, 80).map((line) => ({
+        n: line, u: '', h: false, lines: this.glyphs(line, 19, 22, 'dark')
+      }))
+      if (!this.items.length) this.items = [{ n: '', u: '', h: false, lines: this.glyphs('НЕТ СОДЕРЖИМОГО СТРАНИЦЫ', 18, 21, 'dark') }]
     } else {
       this.items = rows.slice(0, 240)
     }
