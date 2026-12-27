@@ -267,8 +267,7 @@ class BridgeService : Service() {
             if (request != seq || scheduled) return
             scheduled = true
             web.evaluateJavascript(js) { raw ->
-                extractionRunning = false
-                if (request != seq || pageSent) return@evaluateJavascript
+                if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (!isFallback) searchDuckDuckGo(q) else error("Не удалось прочитать результаты")
@@ -365,7 +364,8 @@ class BridgeService : Service() {
             if (request != seq || pageSent || extractionRunning) return
             extractionRunning = true
             web.evaluateJavascript(js) { raw ->
-                if (request != seq) return@evaluateJavascript
+                extractionRunning = false
+                if (request != seq || pageSent) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (attempt < 4) main.postDelayed({ extract(attempt + 1) }, 1400)
