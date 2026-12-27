@@ -22,7 +22,7 @@
       </div>
       <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
     </div>
-    <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
+    <div class="screen" else style="background-color: {{mode === 'page' ? '#ffffff' : '#0b1018'}};">
       <div class="topbar">
         <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <image class="site-icon" if="{{mode === 'page' && pageIcon}}" src="{{pageIcon}}"/>
@@ -310,11 +310,11 @@ export default {
 .button-image { width: 24px; height: 28px; margin: 0 1px; } .inline-glyph { width: 19px; height: 22px; margin: 0 1px; }
 .space { width: 138px; }
 .go { width: 156px; height: 42px; border-color: #83aee6; background-color: #315f98; margin-top: 6px; }
-.topbar { width: 390px; height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 20px; } .page-screen { background-color: #ffffff; } .page-screen .content { background-color: #ffffff; } .page-screen .back { background-color: #f1f3f4; border-color: #dadce0; } .site-icon { width: 26px; height: 26px; margin: 0 7px; border-radius: 6px; } .site-heading { flex: 1; height: 28px; flex-direction: row; align-items: center; overflow: hidden; } .site-title-glyph { height: 17px; margin-right: 0px; }
+.topbar { width: 390px; height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 20px; } .site-icon { width: 26px; height: 26px; margin: 0 7px; border-radius: 6px; } .site-heading { flex: 1; height: 28px; flex-direction: row; align-items: center; overflow: hidden; } .site-title-glyph { height: 17px; margin-right: 0px; }
 .back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; } .document-content { height: 340px; }
-.doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
+.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; }  .document-content { height: 340px; background-color: transparent; }
+ .doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: transparent; }
 .doc-text { width: 350px; height: 27px; flex-direction: row; align-items: center; }
 .doc-glyph { height: 22px; margin-right: 0px; }
 .doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; }
