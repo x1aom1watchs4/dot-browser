@@ -267,7 +267,8 @@ class BridgeService : Service() {
             if (request != seq || scheduled) return
             scheduled = true
             web.evaluateJavascript(js) { raw ->
-                if (request != seq) return@evaluateJavascript
+                extractionRunning = false
+                if (request != seq || pageSent) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (!isFallback) searchDuckDuckGo(q) else error("Не удалось прочитать результаты")
@@ -358,8 +359,11 @@ class BridgeService : Service() {
           }
           return {t:'b',url:location.href,title:title,icon:icon,blocks:blocks,ready:blocks.length>0,viewport:{w:viewW,h:viewH}};
         })()"""
+        var pageSent = false
+        var extractionRunning = false
         fun extract(attempt: Int = 0) {
-            if (request != seq) return
+            if (request != seq || pageSent || extractionRunning) return
+            extractionRunning = true
             web.evaluateJavascript(js) { raw ->
                 if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
@@ -373,6 +377,7 @@ class BridgeService : Service() {
                     if ((!result.optBoolean("ready") || (result.optString("t") == "h" && textLength < 24)) && attempt < 4) {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
+                        pageSent = true
                         sendChunked(result)
                         log(if (result.optString("t") == "b") "Передано блоков: $blockCount" else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
