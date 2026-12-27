@@ -34,6 +34,7 @@
           <image class="doc-avatar" if="{{item.image && item.avatar}}" src="{{item.image}}"/>
           <image class="doc-image" if="{{item.image && !item.avatar}}" src="{{item.image}}"/>
           <div class="doc-text" if="{{item.lines}}">
+            <text class="doc-native-text" if="{{item.n}}">{{item.n}}</text>
             <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
@@ -274,7 +275,7 @@ export default {
           return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
         }).filter((line) => line.length)
       }
-      return { id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
+      return { n: label, id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
     }).filter((item) => item.lines && item.lines.length || item.image)
     // Keep a readable page even when the source DOM contains only unsupported SPA nodes.
     if (!this.items.length && d.text) {
@@ -490,7 +491,7 @@ export default {
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
 .content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; } .document-content { height: 340px; }
 .doc-row { width: 350px; min-height: 42px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
-.doc-text { flex: 1; width: 300px; min-height: 27px; flex-direction: row; align-items: center; }
+.doc-text { flex: 1; width: 300px; min-height: 27px; flex-direction: row; align-items: center; } .doc-native-text { color: #202124; font-size: 17px; lines: 2; }
 .doc-glyph { height: 22px; margin-right: 0px; }
 .doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; } .doc-avatar { width: 40px; height: 40px; margin: 2px 9px 2px 2px; object-fit: cover; border-radius: 20px; }
 .result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 21px; height: 24px; margin-right: 1px; }
