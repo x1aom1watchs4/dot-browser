@@ -256,8 +256,16 @@ export default {
       })
     }
     walk(parsed.tree)
-    if (!rows.length && d.text) {
-      this.makeLines(d.text, 28).slice(0, 100).forEach((line) => addText(line, false, ''))
+    if (rows.length < 3 && d.text) {
+      const fallbackText = String(d.text).replace(/[\\t\\r]+/g, ' ').replace(/ {2,}/g, ' ').trim()
+      this.makeLines(fallbackText, 28).slice(0, 60).forEach((line) => addText(line, false, ''))
+    }
+    if (rows.length < 3 && Array.isArray(d.links)) {
+      d.links.slice(0, 18).forEach((link) => {
+        const label = String(link.n || '').trim()
+        const href = String(link.u || '')
+        if (label && /^https?:\\/\\//i.test(href)) addText(label, false, href)
+      })
     }
     if (!rows.length) {
       this.setStatus('НЕТ ТЕКСТА СТРАНИЦЫ')
