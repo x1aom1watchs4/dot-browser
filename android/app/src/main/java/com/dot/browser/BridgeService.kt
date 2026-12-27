@@ -349,8 +349,20 @@ class BridgeService : Service() {
             if(code.trim() && pageScripts.length<8 && code.length<=4096) pageScripts.push(code);
           });
           root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas').forEach(function(el){el.remove()});
+          root.querySelectorAll('img[data-dot-hidden="1"]').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
+            if(tag==='img'){
+              var w=el.naturalWidth||el.width||0, h=el.naturalHeight||el.height||0;
+              var cls=(el.className&&String(el.className))||'';
+              var alt=el.getAttribute('alt')||'';
+              var box=el.getBoundingClientRect();
+              var visible=box.width>0&&box.height>0;
+              if(visible && ((w>0&&h>0&&Math.abs(w-h)<=Math.max(w,h)*0.22&&w<=180) || /avatar|profile|userpic/i.test(cls+' '+alt))){
+                el.setAttribute('data-dot-avatar','1');
+              }
+              if(!visible) el.setAttribute('data-dot-hidden','1');
+            }
             if(tag==='img' && !el.getAttribute('src')){
               var lazy=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
               if(!lazy){
