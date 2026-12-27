@@ -274,7 +274,7 @@ export default {
           return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
         }).filter((line) => line.length)
       }
-      return { id: String(b.id || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
+      return { id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
     }).filter((item) => item.lines && item.lines.length || item.image)
     this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace('https://', '').replace('http://', '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
@@ -420,7 +420,7 @@ export default {
   },
   pick(it) {
     if (it.action) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1 }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
       return
     }
@@ -443,7 +443,7 @@ export default {
       return
     }
     if (it.id && it.u) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1 }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
     } else if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
