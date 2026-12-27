@@ -25,6 +25,7 @@ class BridgeService : Service() {
     private var node: String? = null
     private var seq = 0
     private var pendingQuery: String? = null
+    private var transferId = 0
 
     private fun log(s: String) {
         lines.add(0, s)
@@ -211,6 +212,11 @@ class BridgeService : Service() {
           if(iconNode&&iconNode.href)icon=iconNode.href;
           if(!icon)icon=location.origin+'/favicon.ico';
           var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
+          var pageScripts=[];
+          root.querySelectorAll('script:not([src])').forEach(function(el){
+            var code=el.textContent||'';
+            if(code.trim() && pageScripts.length<8 && code.length<=4096) pageScripts.push(code);
+          });
           root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
@@ -230,7 +236,7 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,scripts:pageScripts,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
         })()"""
         fun extract(attempt: Int = 0) {
             if (request != seq) return
@@ -246,8 +252,8 @@ class BridgeService : Service() {
                     if ((!result.optBoolean("ready") || textLength < 24) && attempt < 4) {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
-                        send(result)
-                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                        sendChunked(result)
+                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
                 }
             }
