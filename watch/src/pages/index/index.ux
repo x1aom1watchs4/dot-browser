@@ -205,7 +205,7 @@ export default {
     if (d.t === 'chunk') {
       const id = String(d.id)
       if (!this.chunkTransfers[id]) {
-        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 40) {
+        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 120) {
           this.setStatus('ПЕРЕДАЧА СЛИШКОМ БОЛЬШАЯ')
           return
         }
