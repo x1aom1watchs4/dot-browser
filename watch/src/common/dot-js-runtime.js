@@ -5,8 +5,10 @@
  * as isolated ES5 programs. No host eval/Function is used. The interpreter
  * receives only the explicitly installed DOM compatibility objects.
  */
-import './vendor/acorn'
+import acorn from './vendor/acorn'
 import Interpreter from './vendor/js-interpreter'
+
+Interpreter.nativeGlobal.acorn = acorn
 
 const LIMITS = {
   scripts: 8,
