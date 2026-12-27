@@ -468,7 +468,22 @@ class BridgeService : Service() {
             if(media&&tag==='img')imageCount++;
             blocks.push({id:id,type:type,text:text.slice(0,180),actionIndex:actionable?Number(el.getAttribute('data-dot-action-index')):-1,actionLabel:actionable?text.slice(0,160):'',actionTag:tag,x:Math.round(rect.left),y:Math.round(rect.top),w:Math.round(rect.width),h:Math.round(rect.height),color:color,bg:bg,href:href,src:src,tag:tag});
           }
-          return {t:'b',url:location.href,title:title,icon:icon,blocks:blocks,ready:blocks.length>0,viewport:{w:viewW,h:viewH}};
+          var pageText=(document.body&&document.body.innerText||'').replace(/\\r/g,'').replace(/[ \\t]+/g,' ').replace(/\\n{3,}/g,'\\n\\n').trim().slice(0,6000);
+          var blockText=blocks.map(function(b){return b.text||'';}).join(' ').replace(/\\s+/g,' ').trim();
+          // Telegram and other SPAs often expose text through composed/custom DOM nodes
+          // that are not represented by the basic element selector above.
+          if((blocks.length<8 || blockText.length<80) && pageText.length>0){
+            var seen={}; blocks.forEach(function(b){if(b.text)seen[b.text]=true;});
+            var lines=pageText.split(/\\n+/), fallbackY=0;
+            for(var li=0;li<lines.length && blocks.length<40;li++){
+              var line=lines[li].trim();
+              if(line.length<2 || seen[line])continue;
+              seen[line]=true;
+              blocks.push({id:'dot-text-'+li,type:'text',text:line.slice(0,180),actionIndex:-1,actionLabel:'',actionTag:'',x:12,y:fallbackY,w:Math.max(80,viewW-24),h:28,color:'rgb(32,33,36)',bg:'rgb(255,255,255)',href:'',src:'',tag:'fallback'});
+              fallbackY+=30;
+            }
+          }
+          return {t:'b',url:location.href,title:title,icon:icon,blocks:blocks,text:pageText,ready:blocks.length>0||pageText.length>0,viewport:{w:viewW,h:viewH}};
         })()"""
         var pageSent = false
         var extractionRunning = false
@@ -491,7 +506,7 @@ class BridgeService : Service() {
                     } else {
                         pageSent = true
                         if (result.optString("t") == "b") attachWatchThumbnails(result, request) else sendChunked(result)
-                        log(if (result.optString("t") == "b") "Передано блоков: $blockCount" else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
+                        log(if (result.optString("t") == "b") "Передано блоков: $blockCount, текста: " + result.optString("text").length + " симв." else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
                 }
             }
