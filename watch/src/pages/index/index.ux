@@ -35,7 +35,7 @@
           <image class="doc-image" if="{{item.image && !item.avatar}}" src="{{item.image}}"/>
           <div class="doc-text" if="{{item.lines}}">
             <text class="doc-native-text" if="{{item.n}}">{{item.n}}</text>
-            <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+            <image class="doc-glyph" if="{{!item.n}}" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
         </div>
       </scroll>
