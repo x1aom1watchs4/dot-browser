@@ -225,19 +225,30 @@ export default {
   displayHtmlPage(d) {
     const parsed = dotEngine.parse(d.html || '', d.scripts || [], d.css || '')
     const rows = []
+    // Vela renders each glyph as a separate PNG image. Bound the total number
+    // of generated text rows so complex pages cannot flood the watch UI.
+    let renderedLines = 0
+    const maxRenderedLines = 36
+    let renderedImages = 0
+    const maxRenderedImages = 12
     const addText = (text, heading, url) => {
       const value = String(text || '').replace(/\s+/g, ' ').trim()
-      if (!value) return
+      if (!value || renderedLines >= maxRenderedLines) return
       const max = heading ? 25 : 28
-      this.makeLines(value, max).slice(0, 5).forEach((line) => {
+      const lines = this.makeLines(value, max).slice(0, Math.min(5, maxRenderedLines - renderedLines))
+      lines.forEach((line) => {
         rows.push({ n: value, u: url || '', h: !!heading, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, url ? 'blue' : 'dark') })
+        renderedLines++
       })
     }
     const addLinksAndImages = (node) => {
       if (!node || !node.children) return
       node.children.forEach((child) => {
         if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+          if (renderedImages < maxRenderedImages) {
+            rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+            renderedImages++
+          }
         } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
           const label = dotEngine.collectText(child).trim()
           if (label) addText(label, false, child.attrs.href)
@@ -253,7 +264,10 @@ export default {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
         } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+          if (renderedImages < maxRenderedImages) {
+            rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+            renderedImages++
+          }
         } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
           const label = dotEngine.collectText(child).trim()
           if (label) addText(label, false, child.attrs.href)
