@@ -123,7 +123,7 @@ export default {
     return lines
   },
   layout() {
-    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch, 28, 32) })))
+    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch, 24, 28) })))
     this.nextGlyph = this.glyphs(NAMES[ORDER[this.l]])
   },
   lang() {
@@ -302,47 +302,47 @@ export default {
 }
 </script>
 <style>
-/* Material You 3 inspired dark tonal palette for the 466px circular display */
+/* Material You 3 palette, with a circular safe-area layout for Watch S4 41 mm */
 .root { width: 466px; height: 466px; background-color: #141218; border-radius: 233px; overflow: hidden; }
 .screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #141218; }
-.accent { width: 1px; height: 1px; margin-top: 8px; background-color: #141218; }
-.query { width: 356px; height: 46px; margin-top: 4px; border: 1px solid #49454f; border-radius: 23px; background-color: #2b2930; flex-direction: row; align-items: center; justify-content: center; }
-.hint { height: 22px; margin-top: 4px; margin-bottom: 4px; flex-direction: row; align-items: center; justify-content: center; }
-.quick-row { height: 40px; flex-direction: row; justify-content: center; margin-bottom: 5px; }
-.quick { min-width: 126px; height: 38px; border-radius: 19px; background-color: #4f378b; border: 1px solid #4f378b; }
-.keyboard-row { height: 45px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
-.key { width: 36px; height: 42px; margin: 0 1px; border: 1px solid #49454f; border-radius: 14px; background-color: #29262f; align-items: center; justify-content: center; }
-.key-image { width: 28px; height: 32px; }
-.controls { height: 44px; flex-direction: row; justify-content: center; margin-top: 4px; }
-.pill { min-width: 46px; height: 42px; border: 1px solid #49454f; border-radius: 21px; background-color: #302d36; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
-.button-image { width: 24px; height: 28px; margin: 0 1px; }
-.inline-glyph { width: 19px; height: 22px; margin: 0 1px; }
-.space { width: 138px; }
-.go { width: 156px; height: 44px; border: 1px solid #d0bcff; border-radius: 22px; background-color: #d0bcff; margin-top: 7px; }
-/* Browser chrome uses Material 3 surfaces; webpage content remains a separate surface. */
+.accent { width: 1px; height: 1px; margin-top: 36px; background-color: #141218; }
+.query { width: 250px; height: 42px; margin-top: 3px; border: 1px solid #49454f; border-radius: 21px; background-color: #2b2930; flex-direction: row; align-items: center; justify-content: center; }
+.hint { width: 240px; height: 22px; margin-top: 3px; margin-bottom: 3px; flex-direction: row; align-items: center; justify-content: center; }
+.quick-row { width: 300px; height: 38px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
+.quick { min-width: 116px; height: 36px; border-radius: 18px; background-color: #4f378b; border: 1px solid #4f378b; }
+.keyboard-row { width: 366px; height: 41px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
+.key { width: 30px; height: 37px; margin: 0 1px; border: 1px solid #49454f; border-radius: 12px; background-color: #29262f; align-items: center; justify-content: center; }
+.key-image { width: 24px; height: 28px; }
+.controls { width: 270px; height: 40px; flex-direction: row; justify-content: center; margin-top: 3px; }
+.pill { min-width: 42px; height: 38px; border: 1px solid #49454f; border-radius: 19px; background-color: #302d36; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
+.button-image { width: 22px; height: 25px; margin: 0 1px; }
+.inline-glyph { width: 18px; height: 21px; margin: 0 1px; }
+.space { width: 118px; }
+.go { width: 174px; height: 40px; border: 1px solid #d0bcff; border-radius: 20px; background-color: #d0bcff; margin-top: 5px; }
+/* Browser chrome stays inside the circular safe area; webpage has its own scroll surface. */
 .page-screen { background-color: #141218; }
 .page-topbar { background-color: #141218; }
 .page-back { background-color: #302d36; border-color: #49454f; }
-.topbar { width: 390px; height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 20px; }
-.site-icon { width: 28px; height: 28px; margin: 0 8px; border-radius: 9px; }
-.site-heading { flex: 1; height: 28px; flex-direction: row; align-items: center; overflow: hidden; }
-.site-title-glyph { height: 17px; margin-right: 0px; }
-.back { width: 108px; height: 42px; border: 1px solid #49454f; border-radius: 21px; background-color: #302d36; align-items: center; justify-content: center; }
-.status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; }
-.document-content { width: 390px; height: 380px; flex-direction: column; overflow: hidden; padding: 4px 8px; background-color: #1d1b20; }
-.doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: transparent; }
-.doc-text { width: 350px; height: 27px; flex-direction: row; align-items: center; background-color: transparent; }
+.topbar { width: 286px; height: 54px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 48px; }
+.site-icon { width: 24px; height: 24px; margin: 0 5px; border-radius: 8px; }
+.site-heading { flex: 1; height: 26px; flex-direction: row; align-items: center; overflow: hidden; }
+.site-title-glyph { height: 16px; margin-right: 0px; }
+.back { width: 82px; height: 38px; border: 1px solid #49454f; border-radius: 19px; background-color: #302d36; align-items: center; justify-content: center; }
+.status { flex: 1; height: 22px; flex-direction: row; align-items: center; justify-content: center; }
+.content { width: 300px; height: 280px; flex-direction: column; overflow: hidden; padding: 4px 6px; }
+.document-content { width: 286px; height: 330px; flex-direction: column; overflow: hidden; padding: 4px 6px; background-color: #1d1b20; }
+.doc-row { width: 270px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: transparent; }
+.doc-text { width: 270px; height: 27px; flex-direction: row; align-items: center; background-color: transparent; }
 .doc-glyph { height: 22px; margin-right: 0px; background-color: transparent; }
-.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 12px; background-color: #29262f; }
-.result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; }
+.doc-image { width: 104px; height: 68px; margin: 4px 0px; object-fit: contain; border-radius: 12px; background-color: #29262f; }
+.result-title { width: 286px; height: 29px; flex-direction: row; align-items: center; }
 .glyph-line { height: 28px; flex-direction: row; align-items: center; }
-.result-glyph { width: 21px; height: 24px; margin-right: 1px; }
-.result-domain { width: 344px; height: 20px; flex-direction: row; align-items: center; }
-.domain-glyph { width: 15px; height: 17px; margin-right: 1px; }
-.pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
-.page-image { width: 104px; height: 68px; margin-bottom: 4px; object-fit: contain; border-radius: 12px; }
-.heading-title { height: 34px; }
-.heading-glyph { width: 25px; height: 28px; margin-right: 1px; }
+.result-glyph { width: 20px; height: 23px; margin-right: 1px; }
+.result-domain { width: 286px; height: 20px; flex-direction: row; align-items: center; }
+.domain-glyph { width: 14px; height: 16px; margin-right: 1px; }
+.pager { width: 250px; height: 42px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 2px; }
+.page-image { width: 100px; height: 64px; margin-bottom: 4px; object-fit: contain; border-radius: 12px; }
+.heading-title { height: 32px; }
+.heading-glyph { width: 23px; height: 26px; margin-right: 1px; }
 .page-label { height: 20px; flex-direction: row; align-items: center; justify-content: center; }
 </style>
