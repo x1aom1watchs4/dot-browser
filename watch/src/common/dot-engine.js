@@ -6,6 +6,8 @@
  * iframes, plugins and active content are never executed on the watch.
  */
 
+import dotJsRuntime from './dot-js-runtime'
+
 const LIMITS = {
   html: 32000,
   nodes: 400,
@@ -127,7 +129,12 @@ function applyRules(node, rules) {
 }
 
 function parse(html) {
-  const source = String(html || '').slice(0, LIMITS.html)
+  const rawSource = String(html || '').slice(0, LIMITS.html)
+  const scripts = []
+  const source = rawSource.replace(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi, function (_, code) {
+    if (scripts.length < dotJsRuntime.limits.scripts) scripts.push(code.slice(0, dotJsRuntime.limits.chars))
+    return ''
+  })
   const root = { tag: 'root', attrs: {}, style: {}, children: [] }
   const stack = [root]
   let count = 0
@@ -203,7 +210,8 @@ function parse(html) {
     })
   }
   styleTree(root)
-  return { tree: root, stats: { nodes: count, text: textSize, truncated: source.length >= LIMITS.html } }
+  const scriptStats = dotJsRuntime.run(root, scripts)
+  return { tree: root, scriptStats: scriptStats, stats: { nodes: count, text: textSize, truncated: source.length >= LIMITS.html } }
 }
 
 function collectText(node) {
