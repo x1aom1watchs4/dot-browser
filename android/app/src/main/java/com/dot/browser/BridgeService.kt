@@ -314,7 +314,7 @@ class BridgeService : Service() {
             else el.setAttribute('value',el.value||'');
             if(el.tagName==='SELECT')Array.prototype.forEach.call(el.options,function(o){if(o.selected)o.setAttribute('selected','selected');else o.removeAttribute('selected');});
           }
-          var actions=document.querySelectorAll('a,button,[role="button"],[role="option"],[aria-haspopup]');
+          var actions=document.querySelectorAll('a,button,input[type="submit"],input[type="button"],[role="button"],[role="option"],[aria-haspopup]');
           for(var ai=0;ai<actions.length && ai<100;ai++)actions[ai].setAttribute('data-dot-action-index',String(ai));
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
