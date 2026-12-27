@@ -443,7 +443,7 @@ export default {
       return
     }
     if (it.id && it.u) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1 }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1, actionLabel: it.actionLabel || it.n || '', actionTag: it.actionTag || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
     } else if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
