@@ -25,6 +25,8 @@ class BridgeService : Service() {
     private var node: String? = null
     private var seq = 0
     private var pendingQuery: String? = null
+    private var transferId = 0
+    private val formValues = mutableMapOf<String, String>()
 
     private fun log(s: String) {
         lines.add(0, s)
@@ -86,6 +88,38 @@ class BridgeService : Service() {
             .addOnFailureListener { log("Не отправлено: ${it.message}") }
     }
 
+
+    // Keep interconnect packets small; the watch reassembles large page payloads.
+    private fun sendChunked(o: JSONObject) {
+        val payload = o.toString()
+        if (payload.length <= 2600) {
+            send(o)
+            return
+        }
+        val n = node ?: return
+        val id = ++transferId
+        val parts = ArrayList<String>()
+        var start = 0
+        while (start < payload.length) {
+            var end = minOf(start + 600, payload.length)
+            if (end < payload.length && end > start &&
+                Character.isHighSurrogate(payload[end - 1]) &&
+                Character.isLowSurrogate(payload[end])) end--
+            parts.add(payload.substring(start, end))
+            start = end
+        }
+        log("Передаю страницу частями: ${parts.size}")
+        fun sendPart(index: Int) {
+            if (index >= parts.size) return
+            val packet = JSONObject().put("t", "chunk").put("id", id)
+                .put("i", index).put("n", parts.size).put("data", parts[index])
+            Wearable.getMessageApi(this).sendMessage(n, packet.toString().toByteArray())
+                .addOnSuccessListener { sendPart(index + 1) }
+                .addOnFailureListener { log("Ошибка передачи части ${index + 1}: ${it.message}") }
+        }
+        sendPart(0)
+    }
+
     private fun handle(msg: String) {
         val m = runCatching { JSONObject(msg) }.getOrNull() ?: return
         when (m.optString("t")) {
@@ -97,25 +131,101 @@ class BridgeService : Service() {
                     searchGoogle(q)
                 }
             }
+            "a" -> {
+                val u = m.optString("u")
+                val current = web.url ?: ""
+                if (u.isBlank() || Uri.parse(u).host != Uri.parse(current).host) {
+                    error("Страница уже изменилась")
+                    return
+                }
+                val blockId = m.optString("blockId").take(100)
+                if (blockId.isBlank()) return
+                val idLiteral = JSONObject.quote(blockId)
+                val js = """(function(id){
+                  var el=document.querySelector('[data-dot-block-id="'+id.replace(/["\\\\]/g,'')+'"]');
+                  if(!el)return 'not-found';
+                  el.click();
+                  return 'clicked';
+                })($idLiteral)"""
+                web.evaluateJavascript(js) { result ->
+                    log(if (result?.contains("clicked") == true) "Нажатие передано странице" else "Элемент не найден")
+                    main.postDelayed({ loadPage(current, false) }, 650)
+                }
+            }
+            "f" -> {
+                val u = m.optString("u")
+                val current = web.url ?: ""
+                if (u.isBlank() || Uri.parse(u).host != Uri.parse(current).host) {
+                    error("Форма уже не открыта")
+                    return
+                }
+                val name = m.optString("name").take(120)
+                val fieldId = m.optString("id").take(120)
+                val fieldIndex = m.optInt("index", -1)
+                if (m.has("v")) {
+                    val key = if (name.isNotBlank()) name else if (fieldId.isNotBlank()) fieldId else if (fieldIndex in 0..100) "#$fieldIndex" else ""
+                    if (key.isNotBlank()) formValues[key] = m.optString("v").take(256)
+                    if (fieldIndex in 0..100) {
+                        val valueLiteral = JSONObject.quote(m.optString("v").take(256))
+                        val setField = """(function(i,v){
+                          var fields=document.querySelectorAll('input,textarea,select'),el=null;
+                          for(var n=0;n<fields.length;n++){if(Number(fields[n].getAttribute('data-dot-field-index'))===i){el=fields[n];break;}}
+                          if(!el)return 'not-found';
+                          var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:(el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype);
+                          var descriptor=Object.getOwnPropertyDescriptor(proto,'value');
+                          if(descriptor&&descriptor.set)descriptor.set.call(el,v);else el.value=v;
+                          try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+                          return 'updated';
+                        })($fieldIndex,$valueLiteral)"""
+                        web.evaluateJavascript(setField, null)
+                    }
+                    log("Поле формы заполнено на часах")
+                }
+                if (m.optBoolean("submit")) {
+                    val values = JSONObject()
+                    formValues.forEach { (key, value) -> values.put(key, value) }
+                    val payload = JSONObject().put("values", values)
+                        .put("submitId", m.optString("submitId").take(120))
+                        .put("submitName", m.optString("submitName").take(120)).toString()
+                    val js = """(function(p){
+                      var values=p.values||{}, fields=document.querySelectorAll('input,textarea,select');
+                      for(var i=0;i<fields.length;i++){
+                        var el=fields[i], key=el.name||el.id||('#'+el.getAttribute('data-dot-field-index'));
+                        if(key && Object.prototype.hasOwnProperty.call(values,key)){
+                          var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:(el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype);
+                          var descriptor=Object.getOwnPropertyDescriptor(proto,'value');
+                          if(descriptor&&descriptor.set)descriptor.set.call(el,values[key]);else el.value=values[key];
+                          try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+                        }
+                      }
+                      var form=document.querySelector('form'), submit=null;
+                      if(p.submitId)submit=document.getElementById(p.submitId);
+                      if(!submit && p.submitName)submit=document.querySelector('[name="'+String(p.submitName).replace(/["\\\\]/g,'')+'"]');
+                      if(!submit && form)submit=form.querySelector('button[type=submit],input[type=submit]');
+                      if(submit){submit.click();return 'submitted';}
+                      if(form){if(form.requestSubmit)form.requestSubmit();else form.submit();return 'submitted';}
+                      return 'no-form';
+                    })($payload)"""
+                    web.evaluateJavascript(js) { result ->
+                        formValues.clear()
+                        log(if (result?.contains("submitted") == true) "Форма отправлена" else "Кнопка отправки не найдена")
+                        main.postDelayed({ loadPage(current, false) }, 900)
+                    }
+                }
+            }
             "p" -> {
+                formValues.clear()
                 val u = m.optString("u")
                 if (u.startsWith("https://") || u.startsWith("http://")) {
                     if (Uri.parse(u).host.equals("web.telegram.org", ignoreCase = true)) {
                         runCatching {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { log("Не удалось открыть Telegram на телефоне: ${it.message}") }
-                        log("Telegram Web открыт на телефоне; интерактивный Telegram на часах пока не поддерживается")
-                        send(JSONObject()
-                            .put("t", "h")
-                            .put("url", u)
-                            .put("title", "Telegram Web")
-                            .put("icon", "https://web.telegram.org/favicon.ico")
-                            .put("text", "TELEGRAM WEB ТРЕБУЕТ ПОЛНОЦЕННЫЙ JAVASCRIPT И ИНТЕРАКТИВНЫЙ БРАУЗЕР. НА ЧАСАХ ДОСТУПЕН ТОЛЬКО ПРОСМОТР ОБЫЧНЫХ HTML-СТРАНИЦ. ОТКРОЙТЕ TELEGRAM НА ТЕЛЕФОНЕ.")
-                            .put("html", "<main><h1>Telegram Web</h1><p>Для работы Telegram Web нужен полноценный JavaScript-движок и интерактивный браузер. Текущий движок часов поддерживает только ограниченный просмотр HTML. Откройте Telegram на телефоне.</p></main>"))
+                        log("Открываю Telegram на телефоне и загружаю страницу для часов")
                     } else {
                         log("Открываю страницу")
-                        loadPage(u)
                     }
+                    loadPage(u)
                 }
             }
         }
@@ -157,7 +267,8 @@ class BridgeService : Service() {
             if (request != seq || scheduled) return
             scheduled = true
             web.evaluateJavascript(js) { raw ->
-                if (request != seq) return@evaluateJavascript
+                extractionRunning = false
+                if (request != seq || pageSent) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
                 if (result == null) {
                     if (!isFallback) searchDuckDuckGo(q) else error("Не удалось прочитать результаты")
@@ -207,47 +318,52 @@ class BridgeService : Service() {
         getSystemService(NotificationManager::class.java).notify(77, notification)
     }
 
-    private fun loadPage(url: String) {
+    private fun loadPage(url: String, reload: Boolean = true) {
         val request = ++seq
         val js = """(function(){
-          var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
-          if(!root)return {t:'e',m:'Пустая страница'};
-          var title=document.title||location.hostname||'Сайт';
-          var icon='';
+          if(!document.documentElement)return {t:'e',m:'Пустая страница'};
+          var title=document.title||location.hostname||'Сайт', icon='';
           var iconNode=document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
           if(iconNode&&iconNode.href)icon=iconNode.href;
           if(!icon)icon=location.origin+'/favicon.ico';
-          var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
-          var links=[];
-          Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
-            if(links.length>=25)return;
-            var label=(a.innerText||a.getAttribute('aria-label')||a.title||'').replace(/\\s+/g,' ').trim();
-            var href=a.href||'';
-            if(label.length>1 && /^https?:\\/\\//i.test(href) && a.getClientRects().length) links.push({n:label.slice(0,100),u:href.slice(0,500)});
-          });
-          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
-          root.querySelectorAll('img,source,video').forEach(function(el){
-            var tag=el.tagName.toLowerCase();
-            if(tag==='img' && !el.getAttribute('src')){
-              var lazy=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
-              if(!lazy){
-                var set=el.getAttribute('srcset')||'';
-                lazy=set.split(',')[0].trim().split(/\\s+/)[0];
-              }
-              if(lazy)el.setAttribute('src',lazy);
-            }
-            ['src','poster'].forEach(function(k){
-              var v=el.getAttribute(k);
-              if(v){try{el.setAttribute(k,new URL(v,location.href).href)}catch(e){}}
-            });
-          });
-          root.querySelectorAll('a[href]').forEach(function(a){
-            try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
-          });
-          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,links:links,ready:(pageText.length>8||links.length>0||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
+          var fields=document.querySelectorAll('input,textarea,select');
+          for(var fi=0;fi<fields.length;fi++){
+            var el=fields[fi]; el.setAttribute('data-dot-field-index',String(fi));
+            if(el.tagName==='TEXTAREA')el.textContent=el.value||'';
+            else el.setAttribute('value',el.value||'');
+            if(el.tagName==='SELECT')Array.prototype.forEach.call(el.options,function(o){if(o.selected)o.setAttribute('selected','selected');else o.removeAttribute('selected');});
+          }
+          var actions=document.querySelectorAll('a,button,input[type="submit"],input[type="button"],[role="button"],[role="option"],[aria-haspopup]');
+          for(var ai=0;ai<actions.length && ai<100;ai++)actions[ai].setAttribute('data-dot-action-index',String(ai));
+          var fields=document.querySelectorAll('input,textarea,select');
+          for(var fi=0;fi<fields.length;fi++)fields[fi].setAttribute('data-dot-field-index',String(fi));
+          var blocks=[], imageCount=0, candidates=document.body?document.body.querySelectorAll('h1,h2,h3,p,li,a,button,[role="button"],input,textarea,select,img,video,canvas,figure,article,section,div,span'):[], viewH=window.innerHeight||1920, viewW=window.innerWidth||1080;
+          for(var bi=0;bi<candidates.length && blocks.length<40;bi++){
+            var el=candidates[bi], tag=el.tagName.toLowerCase(), rect=el.getBoundingClientRect(), style=window.getComputedStyle(el);
+            if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0||rect.width<2||rect.height<2||rect.bottom<0||rect.top>viewH||rect.right<0||rect.left>viewW)continue;
+            var text=(el.innerText||el.value||el.getAttribute('aria-label')||el.getAttribute('alt')||'').replace(/\\s+/g,' ').trim();
+            var actionable=tag==='a'||tag==='button'||el.getAttribute('role')==='button'||tag==='input'||tag==='textarea'||tag==='select';
+            var media=tag==='img'||tag==='video'||tag==='canvas';
+            if(!media&&!actionable&&!text)continue;
+            if(!media&&!actionable&&el.children.length)continue;
+            if(media&&tag==='img'&&imageCount>=3)continue;
+            var id=el.getAttribute('data-dot-block-id');
+            if(!id){id='dot-'+bi+'-'+Math.floor(rect.left)+'-'+Math.floor(rect.top);el.setAttribute('data-dot-block-id',id);}
+            var type=media?'image':(actionable?'control':'text');
+            var color=(style.color||'').replace(/[^#(),.%\\w\\s-]/g,'').slice(0,48);
+            var bg=(style.backgroundColor||'').replace(/[^#(),.%\\w\\s-]/g,'').slice(0,48);
+            var href=tag==='a'?(el.href||''):'';
+            var src=tag==='img'?(el.currentSrc||el.src||''):(tag==='video'?(el.poster||''):'');
+            if(media&&tag==='img')imageCount++;
+            blocks.push({id:id,type:type,text:text.slice(0,180),x:Math.round(rect.left),y:Math.round(rect.top),w:Math.round(rect.width),h:Math.round(rect.height),color:color,bg:bg,href:href,src:src,tag:tag});
+          }
+          return {t:'b',url:location.href,title:title,icon:icon,blocks:blocks,ready:blocks.length>0,viewport:{w:viewW,h:viewH}};
         })()"""
+        var pageSent = false
+        var extractionRunning = false
         fun extract(attempt: Int = 0) {
-            if (request != seq) return
+            if (request != seq || pageSent || extractionRunning) return
+            extractionRunning = true
             web.evaluateJavascript(js) { raw ->
                 if (request != seq) return@evaluateJavascript
                 val result = runCatching { JSONObject(raw) }.getOrNull()
@@ -257,11 +373,13 @@ class BridgeService : Service() {
                 } else {
                     val textLength = result.optString("text").length
                     val htmlLength = result.optString("html").length
-                    if ((!result.optBoolean("ready") || textLength < 24) && attempt < 4) {
+                    val blockCount = result.optJSONArray("blocks")?.length() ?: 0
+                    if ((!result.optBoolean("ready") || (result.optString("t") == "h" && textLength < 24)) && attempt < 4) {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
-                        send(result)
-                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }))
+                        pageSent = true
+                        sendChunked(result)
+                        log(if (result.optString("t") == "b") "Передано блоков: $blockCount" else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
                 }
             }
@@ -269,8 +387,8 @@ class BridgeService : Service() {
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1600) }
         }
-        web.loadUrl(url)
-        main.postDelayed({ extract(4) }, 12000)
+        if (reload) web.loadUrl(url) else main.postDelayed({ extract() }, 100)
+        if (reload) main.postDelayed({ extract(4) }, 12000)
     }
 
     private fun error(s: String) {
