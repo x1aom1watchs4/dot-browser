@@ -69,7 +69,7 @@ const L = {
 }
 const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'RU', en: 'EN', num: '123' }
-const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
+const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›«»„“”‘’€£¥₽₹¢©®™✓✔✕×÷→←↑↓↵♥★☆●○•'
 export default {
   private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', pageUrl: '', activeFormField: null, chunkTransfers: {} },
   onInit() {
@@ -90,14 +90,30 @@ export default {
     storage.get({ key: 'h', success: (v) => { if (v) this.history = JSON.parse(v) } })
   },
   code(ch) {
-    if (SUPPORTED.indexOf(ch) < 0) ch = '?'
+    if (SUPPORTED.indexOf(ch) < 0) ch = '•'
     const n = ch.charCodeAt(0).toString(16).toUpperCase()
     return ('0000' + n).slice(-4)
   },
   glyphs(s, boxW, boxH, tone) {
     const widths = { ' ': 0.34, 'i': 0.28, 'l': 0.28, 'I': 0.32, 'j': 0.30, 'f': 0.36, 't': 0.38, 'r': 0.38, 'm': 0.88, 'w': 0.78, 'M': 0.86, 'W': 0.98, 'Ж': 0.92, 'Ш': 0.92, 'Щ': 0.94, 'М': 0.88, 'ж': 0.88, 'ш': 0.90, 'щ': 0.92, 'м': 0.82, 'ы': 0.78, 'ф': 0.78, 'ю': 0.86, 'ъ': 0.72, 'ы': 0.78, '№': 0.82, '.': 0.28, ',': 0.28, ':': 0.28, ';': 0.28, '!': 0.32, '|': 0.28, '(': 0.36, ')': 0.36, '[': 0.34, ']': 0.34, '-': 0.42, '_': 0.58 };
     const w = boxW || 21, h = boxH || 24;
-    return String(s || '').split('').map((ch) => ({ src: (tone === 'blue' ? '/common/glyphs-blue/' : (tone === 'dark' ? '/common/glyphs-dark/' : '/common/glyphs/')) + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
+    const source = String(s || '')
+    const chars = []
+    for (let i = 0; i < source.length; i++) {
+      let ch = source.charAt(i)
+      const cp = source.charCodeAt(i)
+      if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < source.length) {
+        const next = source.charCodeAt(i + 1)
+        if (next >= 0xDC00 && next <= 0xDFFF) {
+          chars.push('•')
+          i++
+          continue
+        }
+      }
+      if (SUPPORTED.indexOf(ch) < 0) ch = '•'
+      chars.push(ch)
+    }
+    return chars.map((ch) => ({ src: (tone === 'blue' ? '/common/glyphs-blue/' : (tone === 'dark' ? '/common/glyphs-dark/' : '/common/glyphs/')) + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
   },
   makeLines(s, width) {
     const words = String(s || '').replace(/\s+/g, ' ').split(' ')
