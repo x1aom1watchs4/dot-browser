@@ -27,11 +27,7 @@
 // [walk]: util/walk.js
 
 var acorn = {};
-(function(root, mod) {
-  if (typeof exports === "object" && typeof module === "object") return mod(exports); // CommonJS
-  if (typeof define === "function" && define.amd) return define(["exports"], mod); // AMD
-  mod(root.acorn || (root.acorn = {})); // Plain browser env
-})(acorn, function(exports) {
+(function(exports) {
   "use strict";
 
   exports.version = "0.5.0";
@@ -2287,7 +2283,6 @@ var acorn = {};
     return finishNode(node, "Identifier");
   }
 
-});
-
+})(acorn);
 
 export default acorn;
