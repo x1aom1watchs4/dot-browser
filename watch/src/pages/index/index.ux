@@ -29,6 +29,9 @@
         <image class="site-icon" if="{{pageIcon}}" src="{{pageIcon}}"/>
         <div class="site-heading"><image class="site-title-glyph" for="{{(i, glyph) in pageTitleGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
+      <div class="page-status" if="{{status}}">
+        <image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+      </div>
       <scroll class="document-content" scroll-y="true" bounces="true">
         <div class="doc-row" for="{{(i, item) in items}}" onclick="pick(item)">
           <image class="doc-image" if="{{item.image}}" src="{{item.image}}"/>
@@ -175,6 +178,7 @@ export default {
     }
     this.page = 0
     this.refreshPage()
+    if (!this.items.length) this.setStatus('НИЧЕГО НЕ НАЙДЕНО')
   },
   refreshPage() {
     const size = 9
@@ -323,7 +327,7 @@ export default {
 .page-screen { background-color: #141218; }
 .page-topbar { background-color: #141218; }
 .page-back { background-color: #302d36; border-color: #49454f; }
-.topbar { width: 286px; height: 54px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 48px; }
+.topbar { width: 286px; height: 54px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 48px; } .page-status { width: 270px; height: 26px; flex-direction: row; align-items: center; justify-content: center; }
 .site-icon { width: 24px; height: 24px; margin: 0 5px; border-radius: 8px; }
 .site-heading { flex: 1; height: 26px; flex-direction: row; align-items: center; overflow: hidden; }
 .site-title-glyph { height: 16px; margin-right: 0px; }
