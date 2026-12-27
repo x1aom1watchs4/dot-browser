@@ -71,7 +71,7 @@ const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'RU', en: 'EN', num: '123' }
 const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›'
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', chunkTransfers: {} },
+  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', pageUrl: '', activeFormField: null, chunkTransfers: {} },
   onInit() {
     this.layout()
     this.queryGlyphs = this.glyphs('ПОИСК')
@@ -134,6 +134,14 @@ export default {
   type(k) { this.q += k; this.queryGlyphs = this.glyphs(this.q) },
   erase() { this.q = this.q.slice(0, -1); this.queryGlyphs = this.glyphs(this.q || (this.l === 1 ? 'SEARCH' : 'ПОИСК')) },
   search() {
+    if (this.activeFormField) {
+      const field = this.activeFormField
+      this.activeFormField = null
+      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: field.name || '', id: field.id || '', v: this.q, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.mode = 'page'
+      this.setStatus('ПОЛЕ СОХРАНЕНО')
+      return
+    }
     const q = this.q.trim()
     if (!q) return
     this.history = [q].concat(this.history.filter((x) => x !== q)).slice(0, 15)
@@ -225,6 +233,7 @@ export default {
   displayHtmlPage(d) {
     const parsed = dotEngine.parse(d.html || '', d.scripts || [], d.css || '')
     const rows = []
+    this.pageUrl = d.url || this.pageUrl
     // Vela renders each glyph as a separate PNG image. Bound the total number
     // of generated text rows so complex pages cannot flood the watch UI.
     let renderedLines = 0
@@ -263,6 +272,14 @@ export default {
         if (child.tag === '#text') {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
+        } else if (child.tag === 'input' || child.tag === 'textarea' || child.tag === 'select') {
+          const attrs = child.attrs || {}
+          const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
+          const value = attrs.value || dotEngine.collectText(child) || ''
+          rows.push({ n: label + (value ? ': ' + value : ''), u: '', h: false, input: true, field: { name: attrs.name || '', id: attrs.id || '', value: value, type: attrs.type || 'text' }, lines: this.glyphs(label + (value ? ': ' + value : ''), 19, 22, 'blue') })
+        } else if (child.tag === 'button') {
+          const label = dotEngine.collectText(child).trim() || 'Отправить'
+          rows.push({ n: label, u: '', h: false, submit: true, lines: this.glyphs(label, 19, 22, 'blue') })
         } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
           if (renderedImages < maxRenderedImages) {
             rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
@@ -322,6 +339,18 @@ export default {
     this.displayItems(this.history.map((n) => ({ n: n, h: true })))
   },
   pick(it) {
+    if (it.input && it.field) {
+      this.activeFormField = it.field
+      this.q = it.field.value || ''
+      this.queryGlyphs = this.glyphs(this.q || (it.field.type === 'tel' || it.field.type === 'number' ? 'НОМЕР' : 'ВВОД'))
+      this.mode = 'kb'
+      return
+    }
+    if (it.submit) {
+      this.conn.send({ data: { t: 'f', u: this.pageUrl, submit: true }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.setStatus('ОТПРАВЛЯЮ')
+      return
+    }
     if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
@@ -329,6 +358,11 @@ export default {
   nextPage() { const size = 9; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
   back() {
     clearTimeout(this.timer)
+    if (this.mode === 'kb' && this.activeFormField) {
+      this.activeFormField = null
+      this.mode = 'page'
+      return
+    }
     if (this.mode === 'page') { if (this.results.length) { this.mode = 'results'; this.displayItems(this.results) } else { this.mode = 'kb' } this.setStatus('') }
     else this.mode = 'kb'
   }
