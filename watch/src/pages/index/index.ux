@@ -274,7 +274,7 @@ export default {
       }
       return { id: String(b.id || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
     }).filter((item) => item.lines && item.lines.length || item.image)
-    this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace(/^https?:\\/\\//, '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
+    this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace('https://', '').replace('http://', '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
     this.page = 0
     this.refreshPage()
