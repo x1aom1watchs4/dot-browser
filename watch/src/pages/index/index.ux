@@ -22,7 +22,8 @@
       </div>
       <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
     </div>
-    <div class="screen page-screen" if="{{mode === 'page'}}">
+    <div class="screen" else>
+      <div class="screen page-screen" if="{{mode === 'page'}}">
       <div class="topbar page-topbar">
         <div class="pill back page-back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <image class="site-icon" if="{{pageIcon}}" src="{{pageIcon}}"/>
@@ -59,6 +60,7 @@
         <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+      </div>
       </div>
     </div>
   </div>
