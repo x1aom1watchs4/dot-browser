@@ -274,7 +274,7 @@ export default {
           return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
         }).filter((line) => line.length)
       }
-      return { id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
+      return { id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
     }).filter((item) => item.lines && item.lines.length || item.image)
     this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace('https://', '').replace('http://', '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
@@ -328,7 +328,7 @@ export default {
         if (child.attrs && child.attrs['data-dot-action-index'] !== undefined) {
           const label = dotEngine.collectText(child).trim() || (child.attrs['aria-label'] || child.attrs.title || child.attrs.value || 'ОТКРЫТЬ')
           const actionIndex = Number(child.attrs['data-dot-action-index'])
-          if (label && isFinite(actionIndex)) rows.push({ n: label, u: '', h: false, action: true, actionIndex: actionIndex, lines: this.glyphs(label, 19, 22, 'blue') })
+          if (label && isFinite(actionIndex)) rows.push({ n: label, u: '', h: false, action: true, actionIndex: actionIndex, actionLabel: label, actionTag: child.tag || '', lines: this.glyphs(label, 19, 22, 'blue') })
           addLinksAndImages(child)
         } else if (child.tag === '#text') {
           const value = String(child.text || '').trim()
@@ -420,7 +420,7 @@ export default {
   },
   pick(it) {
     if (it.action) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1 }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1, actionLabel: it.actionLabel || it.n || '', actionTag: it.actionTag || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
       return
     }
