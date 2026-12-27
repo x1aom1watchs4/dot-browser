@@ -225,17 +225,43 @@ class BridgeService : Service() {
                     return
                 }
                 val blockId = m.optString("blockId").take(100)
-                if (blockId.isBlank()) return
+                val actionIndex = m.optInt("actionIndex", -1).coerceIn(-1, 100)
+                val actionLabel = JSONObject.quote(m.optString("actionLabel").take(160))
+                val actionTag = JSONObject.quote(m.optString("actionTag").take(20).lowercase())
+                if (blockId.isBlank() && actionIndex < 0 && m.optString("actionLabel").isBlank()) return
                 val idLiteral = JSONObject.quote(blockId)
-                val js = """(function(id){
-                  var el=document.querySelector('[data-dot-block-id="'+id.replace(/["\\\\]/g,'')+'"]');
+                val js = """(function(id,index,label,tag){
+                  var el=null;
+                  if(id){
+                    var all=document.querySelectorAll('[data-dot-block-id]');
+                    for(var i=0;i<all.length;i++) if(all[i].getAttribute('data-dot-block-id')===id){el=all[i];break;}
+                  }
+                  var actions=document.querySelectorAll('a,button,input[type="submit"],input[type="button"],[role="button"],[role="option"],[aria-haspopup]');
+                  function visible(e){
+                    if(!e || !e.isConnected || e.disabled || e.getAttribute('aria-disabled')==='true')return false;
+                    var r=e.getBoundingClientRect(),s=window.getComputedStyle(e);
+                    return r.width>1&&r.height>1&&r.bottom>0&&r.right>0&&r.top<(window.innerHeight||1920)&&r.left<(window.innerWidth||1080)&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0;
+                  }
+                  function norm(s){return String(s||'').replace(/\\s+/g,' ').trim().toLowerCase();}
+                  if(!visible(el))el=null;
+                  if(!el && index>=0 && index<actions.length){
+                    var candidate=actions[index], candidateLabel=norm(candidate.innerText||candidate.value||candidate.getAttribute('aria-label')||candidate.title);
+                    if(visible(candidate) && (!label || candidateLabel===norm(label)) && (!tag || candidate.tagName.toLowerCase()===tag))el=candidate;
+                  }
+                  if(!el && label){
+                    for(var j=0;j<actions.length;j++){
+                      var item=actions[j], itemLabel=norm(item.innerText||item.value||item.getAttribute('aria-label')||item.title);
+                      if(visible(item)&&itemLabel===norm(label)&&(!tag||item.tagName.toLowerCase()===tag)){el=item;break;}
+                    }
+                  }
                   if(!el)return 'not-found';
+                  try{el.scrollIntoView({block:'center',inline:'nearest'});}catch(e){}
                   el.click();
                   return 'clicked';
-                })($idLiteral)"""
+                })($idLiteral,$actionIndex,$actionLabel,$actionTag)"""
                 web.evaluateJavascript(js) { result ->
-                    log(if (result?.contains("clicked") == true) "Нажатие передано странице" else "Элемент не найден")
-                    main.postDelayed({ loadPage(current, false) }, 650)
+                    log(if (result?.contains("clicked") == true) "Нажатие выполнено: элемент найден" else "Элемент не найден: страница обновилась")
+                    main.postDelayed({ loadPage(current, false) }, 850)
                 }
             }
             "f" -> {
@@ -440,7 +466,7 @@ class BridgeService : Service() {
             var href=tag==='a'?(el.href||''):'';
             var src=tag==='img'?(el.currentSrc||el.src||''):(tag==='video'?(el.poster||''):'');
             if(media&&tag==='img')imageCount++;
-            blocks.push({id:id,type:type,text:text.slice(0,180),x:Math.round(rect.left),y:Math.round(rect.top),w:Math.round(rect.width),h:Math.round(rect.height),color:color,bg:bg,href:href,src:src,tag:tag});
+            blocks.push({id:id,type:type,text:text.slice(0,180),actionIndex:actionable?Number(el.getAttribute('data-dot-action-index')):-1,actionLabel:actionable?text.slice(0,160):'',actionTag:tag,x:Math.round(rect.left),y:Math.round(rect.top),w:Math.round(rect.width),h:Math.round(rect.height),color:color,bg:bg,href:href,src:src,tag:tag});
           }
           return {t:'b',url:location.href,title:title,icon:icon,blocks:blocks,ready:blocks.length>0,viewport:{w:viewW,h:viewH}};
         })()"""
