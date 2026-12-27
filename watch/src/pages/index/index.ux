@@ -139,6 +139,7 @@ export default {
       this.activeFormField = null
       this.conn.send({ data: { t: 'f', u: this.pageUrl, name: field.name || '', id: field.id || '', v: this.q, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.mode = 'page'
+      this.searchGlyphs = this.glyphs('НАЙТИ')
       this.setStatus('ПОЛЕ СОХРАНЕНО')
       return
     }
@@ -272,6 +273,9 @@ export default {
         if (child.tag === '#text') {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
+        } else if (child.tag === 'input' && /^(submit|button)$/i.test((child.attrs || {}).type || '')) {
+          const label = (child.attrs || {}).value || 'ОТПРАВИТЬ'
+          rows.push({ n: label, u: '', h: false, submit: true, lines: this.glyphs(label, 19, 22, 'blue') })
         } else if (child.tag === 'input' || child.tag === 'textarea' || child.tag === 'select') {
           const attrs = child.attrs || {}
           const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
@@ -343,6 +347,7 @@ export default {
       this.activeFormField = it.field
       this.q = it.field.value || ''
       this.queryGlyphs = this.glyphs(this.q || (it.field.type === 'tel' || it.field.type === 'number' ? 'НОМЕР' : 'ВВОД'))
+      this.searchGlyphs = this.glyphs('ГОТОВО')
       this.mode = 'kb'
       return
     }
@@ -360,6 +365,7 @@ export default {
     clearTimeout(this.timer)
     if (this.mode === 'kb' && this.activeFormField) {
       this.activeFormField = null
+      this.searchGlyphs = this.glyphs('НАЙТИ')
       this.mode = 'page'
       return
     }
