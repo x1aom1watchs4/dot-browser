@@ -25,7 +25,7 @@
     <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
       <div class="topbar">
         <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <image class="site-icon" if="{{mode === 'page' && pageIcon}}" src="{{pageIcon}}"/>
+        <image class="site-icon" if="{{mode === 'page' && /^data:image\\/(png|jpeg);base64,/i.test(pageIcon)}}" src="{{pageIcon}}"/>
         <div class="site-heading" if="{{mode === 'page'}}"><image class="site-title-glyph" for="{{(i, glyph) in pageTitleGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="status" else><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
@@ -275,7 +275,8 @@ export default {
           return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
         }).filter((line) => line.length)
       }
-      return { n: label, id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
+      const isLink = !!(b.href || b.type === 'control' || b.type === 'link');
+      return { n: isLink ? '' : label, id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
     }).filter((item) => item.lines && item.lines.length || item.image)
     // Keep a readable page even when the source DOM contains only unsupported SPA nodes.
     if (!this.items.length && d.text) {
