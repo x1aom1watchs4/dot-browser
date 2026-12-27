@@ -95,13 +95,13 @@ function run(root, scripts) {
       const setter = function (write) {
         return makeNative(vm, function (value) { write(nativeNode, value) })
       }
-      vm.setProperty(handle, 'textContent', vm.VALUE_IN_DESCRIPTOR, {
+      vm.setProperty(handle, 'textContent', Interpreter.VALUE_IN_DESCRIPTOR, {
         get: getter(function (node) { return collectText(node) }),
         set: setter(function (node, value) { setText(node, value) }),
         enumerable: true,
         configurable: true
       })
-      vm.setProperty(handle, 'innerText', vm.VALUE_IN_DESCRIPTOR, {
+      vm.setProperty(handle, 'innerText', Interpreter.VALUE_IN_DESCRIPTOR, {
         get: getter(function (node) { return collectText(node) }),
         set: setter(function (node, value) { setText(node, value) }),
         enumerable: true,
@@ -142,7 +142,7 @@ function run(root, scripts) {
         }))
         vm.setProperty(document, 'body', makeHandle(vm, bodyNode))
         vm.setProperty(document, 'documentElement', makeHandle(vm, root))
-        vm.setProperty(document, 'title', vm.VALUE_IN_DESCRIPTOR, {
+        vm.setProperty(document, 'title', Interpreter.VALUE_IN_DESCRIPTOR, {
           get: vm.createNativeFunction(function () { return root.title || '' }),
           set: vm.createNativeFunction(function (value) { root.title = String(value).slice(0, 120) }),
           configurable: true,
