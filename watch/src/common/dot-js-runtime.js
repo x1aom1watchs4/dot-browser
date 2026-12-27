@@ -51,7 +51,7 @@ function findBySelector(root, selector) {
     if (result || !node || node.tag === '#text') return
     const attrs = node.attrs || {}
     if (s.charAt(0) === '.') {
-      if (String(attrs.class || '').split(/\\s+/).indexOf(s.slice(1)) >= 0) result = node
+      if (String(attrs.class || '').split(/\s+/).indexOf(s.slice(1)) >= 0) result = node
     } else if (/^[a-z][a-z0-9-]*$/i.test(s) && node.tag === s.toLowerCase()) {
       result = node
     }
@@ -89,7 +89,6 @@ function run(root, scripts) {
     }
     function makeHandle(vm, nativeNode) {
       const handle = vm.createObjectProto(vm.OBJECT_PROTO)
-      nodeHandles.push({ handle: handle, node: nativeNode })
       const getter = function (read) {
         return makeNative(vm, function () { return read(nativeNode) })
       }
@@ -102,19 +101,19 @@ function run(root, scripts) {
         enumerable: true,
         configurable: true
       })
-      interpreter.setProperty(handle, 'innerText', undefined, {
+      vm.setProperty(handle, 'innerText', vm.VALUE_IN_DESCRIPTOR, {
         get: getter(function (node) { return collectText(node) }),
         set: setter(function (node, value) { setText(node, value) }),
         enumerable: true,
         configurable: true
       })
-      interpreter.setProperty(handle, 'id', nativeNode.attrs && nativeNode.attrs.id || '')
-      interpreter.setProperty(handle, 'className', nativeNode.attrs && nativeNode.attrs.class || '')
-      interpreter.setProperty(handle, 'tagName', String(nativeNode.tag || '').toUpperCase())
-      interpreter.setProperty(handle, 'getAttribute', makeNative(function (name) {
+      vm.setProperty(handle, 'id', nativeNode.attrs && nativeNode.attrs.id || '')
+      vm.setProperty(handle, 'className', nativeNode.attrs && nativeNode.attrs.class || '')
+      vm.setProperty(handle, 'tagName', String(nativeNode.tag || '').toUpperCase())
+      vm.setProperty(handle, 'getAttribute', makeNative(vm, function (name) {
         return nativeNode.attrs ? String(nativeNode.attrs[String(name)] || '') : ''
       }))
-      interpreter.setProperty(handle, 'setAttribute', makeNative(function (name, value) {
+      vm.setProperty(handle, 'setAttribute', makeNative(vm, function (name, value) {
         if (!nativeNode.attrs) nativeNode.attrs = {}
         const key = String(name).toLowerCase()
         if (key === 'id' || key === 'class' || key === 'title' || key === 'alt') {
@@ -134,7 +133,7 @@ function run(root, scripts) {
         }))
         vm.setProperty(document, 'querySelector', vm.createNativeFunction(function (selector) {
           const node = findBySelector(root, selector)
-          return node ? makeHandle(node) : null
+          return node ? makeHandle(vm, node) : null
         }))
         vm.setProperty(document, 'createElement', vm.createNativeFunction(function (tag) {
           const name = String(tag || 'div').toLowerCase()
