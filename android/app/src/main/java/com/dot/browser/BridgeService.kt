@@ -131,6 +131,28 @@ class BridgeService : Service() {
                     searchGoogle(q)
                 }
             }
+            "a" -> {
+                val u = m.optString("u")
+                val current = web.url ?: ""
+                if (u.isBlank() || Uri.parse(u).host != Uri.parse(current).host) {
+                    error("Страница уже изменилась")
+                    return
+                }
+                val index = m.optInt("index", -1)
+                if (index !in 0..100) return
+                val js = """(function(i){
+                  var list=document.querySelectorAll('[data-dot-action-index]');
+                  var el=null;
+                  for(var n=0;n<list.length;n++){if(Number(list[n].getAttribute('data-dot-action-index'))===i){el=list[n];break;}}
+                  if(!el)return 'not-found';
+                  el.click();
+                  return 'clicked';
+                })($index)"""
+                web.evaluateJavascript(js) { result ->
+                    log(if (result?.contains("clicked") == true) "Нажатие передано странице" else "Элемент не найден")
+                    main.postDelayed({ loadPage(current, false) }, 650)
+                }
+            }
             "f" -> {
                 val u = m.optString("u")
                 val current = web.url ?: ""
@@ -140,8 +162,9 @@ class BridgeService : Service() {
                 }
                 val name = m.optString("name").take(120)
                 val fieldId = m.optString("id").take(120)
+                val fieldIndex = m.optInt("index", -1)
                 if (m.has("v")) {
-                    val key = if (name.isNotBlank()) name else fieldId
+                    val key = if (name.isNotBlank()) name else if (fieldId.isNotBlank()) fieldId else if (fieldIndex in 0..100) "#$fieldIndex" else ""
                     if (key.isNotBlank()) formValues[key] = m.optString("v").take(256)
                     log("Поле формы заполнено на часах")
                 }
@@ -154,7 +177,7 @@ class BridgeService : Service() {
                     val js = """(function(p){
                       var values=p.values||{}, fields=document.querySelectorAll('input,textarea,select');
                       for(var i=0;i<fields.length;i++){
-                        var el=fields[i], key=el.name||el.id;
+                        var el=fields[i], key=el.name||el.id||('#'+el.getAttribute('data-dot-field-index'));
                         if(key && Object.prototype.hasOwnProperty.call(values,key)){
                           var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
                           var descriptor=Object.getOwnPropertyDescriptor(proto,'value');
@@ -284,11 +307,15 @@ class BridgeService : Service() {
     private fun loadPage(url: String, reload: Boolean = true) {
         val request = ++seq
         val js = """(function(){
-          document.querySelectorAll('input,textarea,select').forEach(function(el){
+          var fields=document.querySelectorAll('input,textarea,select');
+          for(var fi=0;fi<fields.length;fi++){
+            var el=fields[fi]; el.setAttribute('data-dot-field-index',String(fi));
             if(el.tagName==='TEXTAREA')el.textContent=el.value||'';
             else el.setAttribute('value',el.value||'');
             if(el.tagName==='SELECT')Array.prototype.forEach.call(el.options,function(o){if(o.selected)o.setAttribute('selected','selected');else o.removeAttribute('selected');});
-          });
+          }
+          var actions=document.querySelectorAll('a,button,[role="button"],[role="option"],[aria-haspopup]');
+          for(var ai=0;ai<actions.length && ai<100;ai++)actions[ai].setAttribute('data-dot-action-index',String(ai));
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
           var title=document.title||location.hostname||'Сайт';
