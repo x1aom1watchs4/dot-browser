@@ -26,6 +26,7 @@ class BridgeService : Service() {
     private var seq = 0
     private var pendingQuery: String? = null
     private var transferId = 0
+    private val formValues = mutableMapOf<String, String>()
 
     private fun log(s: String) {
         lines.add(0, s)
@@ -128,6 +129,48 @@ class BridgeService : Service() {
                     pendingQuery = q
                     log("Поиск: $q")
                     searchGoogle(q)
+                }
+            }
+            "f" -> {
+                val u = m.optString("u")
+                val current = web.url ?: ""
+                if (u.isBlank() || Uri.parse(u).host != Uri.parse(current).host) {
+                    error("Форма уже не открыта")
+                    return
+                }
+                val name = m.optString("name").take(120)
+                val fieldId = m.optString("id").take(120)
+                if (m.has("v")) {
+                    val key = if (name.isNotBlank()) name else fieldId
+                    if (key.isNotBlank()) formValues[key] = m.optString("v").take(256)
+                    log("Поле формы заполнено на часах")
+                }
+                if (m.optBoolean("submit")) {
+                    val values = JSONObject()
+                    formValues.forEach { (key, value) -> values.put(key, value) }
+                    val payload = JSONObject().put("values", values).toString()
+                    val js = """(function(p){
+                      var values=p.values||{}, fields=document.querySelectorAll('input,textarea,select');
+                      for(var i=0;i<fields.length;i++){
+                        var el=fields[i], key=el.name||el.id;
+                        if(key && Object.prototype.hasOwnProperty.call(values,key)){
+                          el.value=values[key];
+                          try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+                        }
+                      }
+                      var form=document.querySelector('form');
+                      if(form){
+                        var submit=form.querySelector('button[type=submit],input[type=submit]');
+                        if(submit)submit.click();else if(form.requestSubmit)form.requestSubmit();else form.submit();
+                        return 'submitted';
+                      }
+                      return 'no-form';
+                    })($payload)"""
+                    web.evaluateJavascript(js) { result ->
+                        formValues.clear()
+                        log(if (result?.contains("submitted") == true) "Форма отправлена" else "Кнопка отправки не найдена")
+                        main.postDelayed({ loadPage(current, false) }, 900)
+                    }
                 }
             }
             "p" -> {
@@ -233,9 +276,14 @@ class BridgeService : Service() {
         getSystemService(NotificationManager::class.java).notify(77, notification)
     }
 
-    private fun loadPage(url: String) {
+    private fun loadPage(url: String, reload: Boolean = true) {
         val request = ++seq
         val js = """(function(){
+          document.querySelectorAll('input,textarea,select').forEach(function(el){
+            if(el.tagName==='TEXTAREA')el.textContent=el.value||'';
+            else el.setAttribute('value',el.value||'');
+            if(el.tagName==='SELECT')Array.prototype.forEach.call(el.options,function(o){if(o.selected)o.setAttribute('selected','selected');else o.removeAttribute('selected');});
+          });
           var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
           if(!root)return {t:'e',m:'Пустая страница'};
           var title=document.title||location.hostname||'Сайт';
@@ -254,7 +302,7 @@ class BridgeService : Service() {
             var code=el.textContent||'';
             if(code.trim() && pageScripts.length<8 && code.length<=4096) pageScripts.push(code);
           });
-          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
+          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
             if(tag==='img' && !el.getAttribute('src')){
@@ -298,8 +346,8 @@ class BridgeService : Service() {
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView?, u: String?) { main.postDelayed({ extract() }, 1600) }
         }
-        web.loadUrl(url)
-        main.postDelayed({ extract(4) }, 12000)
+        if (reload) web.loadUrl(url) else main.postDelayed({ extract() }, 100)
+        if (reload) main.postDelayed({ extract(4) }, 12000)
     }
 
     private fun error(s: String) {
