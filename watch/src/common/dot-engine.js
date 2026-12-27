@@ -24,7 +24,7 @@ const VOID_TAGS = {
 
 const DROP_TAGS = {
   script: true, iframe: true, object: true, embed: true,
-  canvas: true, form: true, noscript: true, template: true
+  canvas: true, noscript: true, template: true
 }
 
 const ALLOWED_TAGS = {
@@ -33,7 +33,7 @@ const ALLOWED_TAGS = {
   span: true, p: true, h1: true, h2: true, h3: true, h4: true,
   h5: true, h6: true, strong: true, b: true, em: true, i: true,
   small: true, mark: true, blockquote: true, pre: true, code: true,
-  ul: true, ol: true, li: true, a: true, img: true, picture: true,
+  ul: true, ol: true, li: true, a: true, img: true, picture: true, form: true, input: true, button: true, textarea: true, select: true, option: true, label: true,
   video: true, audio: true, source: true, br: true, hr: true,
   figure: true, figcaption: true, time: true, table: true,
   thead: true, tbody: true, tr: true, th: true, td: true
