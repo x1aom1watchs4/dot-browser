@@ -274,16 +274,18 @@ export default {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
         } else if (child.tag === 'input' && /^(submit|button)$/i.test((child.attrs || {}).type || '')) {
-          const label = (child.attrs || {}).value || 'ОТПРАВИТЬ'
-          rows.push({ n: label, u: '', h: false, submit: true, lines: this.glyphs(label, 19, 22, 'blue') })
+          const attrs = child.attrs || {}
+          const label = attrs.value || 'ОТПРАВИТЬ'
+          rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
         } else if (child.tag === 'input' || child.tag === 'textarea' || child.tag === 'select') {
           const attrs = child.attrs || {}
           const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
           const value = attrs.value || dotEngine.collectText(child) || ''
           rows.push({ n: label + (value ? ': ' + value : ''), u: '', h: false, input: true, field: { name: attrs.name || '', id: attrs.id || '', value: value, type: attrs.type || 'text' }, lines: this.glyphs(label + (value ? ': ' + value : ''), 19, 22, 'blue') })
         } else if (child.tag === 'button') {
+          const attrs = child.attrs || {}
           const label = dotEngine.collectText(child).trim() || 'Отправить'
-          rows.push({ n: label, u: '', h: false, submit: true, lines: this.glyphs(label, 19, 22, 'blue') })
+          rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
         } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
           if (renderedImages < maxRenderedImages) {
             rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
@@ -352,7 +354,7 @@ export default {
       return
     }
     if (it.submit) {
-      this.conn.send({ data: { t: 'f', u: this.pageUrl, submit: true }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'f', u: this.pageUrl, submit: true, submitId: it.submitId || '', submitName: it.submitName || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТПРАВЛЯЮ')
       return
     }
