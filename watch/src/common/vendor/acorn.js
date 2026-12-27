@@ -2287,3 +2287,6 @@
   }
 
 });
+
+
+export default globalThis.acorn;
