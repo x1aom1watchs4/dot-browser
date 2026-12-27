@@ -104,11 +104,18 @@ class BridgeService : Service() {
                         runCatching {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { log("Не удалось открыть Telegram на телефоне: ${it.message}") }
-                        log("Открываю Telegram на телефоне и загружаю страницу для часов")
+                        log("Telegram Web открыт на телефоне; интерактивный Telegram на часах пока не поддерживается")
+                        send(JSONObject()
+                            .put("t", "h")
+                            .put("url", u)
+                            .put("title", "Telegram Web")
+                            .put("icon", "https://web.telegram.org/favicon.ico")
+                            .put("text", "TELEGRAM WEB ТРЕБУЕТ ПОЛНОЦЕННЫЙ JAVASCRIPT И ИНТЕРАКТИВНЫЙ БРАУЗЕР. НА ЧАСАХ ДОСТУПЕН ТОЛЬКО ПРОСМОТР ОБЫЧНЫХ HTML-СТРАНИЦ. ОТКРОЙТЕ TELEGRAM НА ТЕЛЕФОНЕ.")
+                            .put("html", "<main><h1>Telegram Web</h1><p>Для работы Telegram Web нужен полноценный JavaScript-движок и интерактивный браузер. Текущий движок часов поддерживает только ограниченный просмотр HTML. Откройте Telegram на телефоне.</p></main>"))
                     } else {
                         log("Открываю страницу")
+                        loadPage(u)
                     }
-                    loadPage(u)
                 }
             }
         }
@@ -211,6 +218,13 @@ class BridgeService : Service() {
           if(iconNode&&iconNode.href)icon=iconNode.href;
           if(!icon)icon=location.origin+'/favicon.ico';
           var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
+          var links=[];
+          Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
+            if(links.length>=25)return;
+            var label=(a.innerText||a.getAttribute('aria-label')||a.title||'').replace(/\\s+/g,' ').trim();
+            var href=a.href||'';
+            if(label.length>1 && /^https?:\\/\\//i.test(href) && a.getClientRects().length) links.push({n:label.slice(0,100),u:href.slice(0,500)});
+          });
           root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas,form').forEach(function(el){el.remove()});
           root.querySelectorAll('img,source,video').forEach(function(el){
             var tag=el.tagName.toLowerCase();
@@ -230,7 +244,7 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,links:links,ready:(pageText.length>8||links.length>0||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
         })()"""
         fun extract(attempt: Int = 0) {
             if (request != seq) return
