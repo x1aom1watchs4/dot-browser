@@ -329,55 +329,9 @@ class BridgeService : Service() {
           }
           var actions=document.querySelectorAll('a,button,input[type="submit"],input[type="button"],[role="button"],[role="option"],[aria-haspopup]');
           for(var ai=0;ai<actions.length && ai<100;ai++)actions[ai].setAttribute('data-dot-action-index',String(ai));
-          var root=document.documentElement ? document.documentElement.cloneNode(true) : null;
-          if(!root)return {t:'e',m:'Пустая страница'};
-          var title=document.title||location.hostname||'Сайт';
-          var icon='';
-          var iconNode=document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
-          if(iconNode&&iconNode.href)icon=iconNode.href;
-          if(!icon)icon=location.origin+'/favicon.ico';
-          var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
-          var pageScripts=[];
-          var pageCss=[];
-          root.querySelectorAll('style').forEach(function(el){
-            var css=el.textContent||'';
-            if(css && pageCss.join('').length<8000) pageCss.push(css.slice(0,8000));
-          });
-          root.querySelectorAll('script:not([src])').forEach(function(el){
-            var code=el.textContent||'';
-            if(code.trim() && pageScripts.length<8 && code.length<=4096) pageScripts.push(code);
-          });
-          root.querySelectorAll('head,script,noscript,iframe,object,embed,canvas').forEach(function(el){el.remove()});
-          root.querySelectorAll('img[data-dot-hidden="1"]').forEach(function(el){el.remove()});
-          root.querySelectorAll('img,source,video').forEach(function(el){
-            var tag=el.tagName.toLowerCase();
-            if(tag==='img'){
-              var w=el.naturalWidth||el.width||0, h=el.naturalHeight||el.height||0;
-              var cls=(el.className&&String(el.className))||'';
-              var alt=el.getAttribute('alt')||'';
-              var box=el.getBoundingClientRect();
-              var visible=box.width>0&&box.height>0;
-              if(visible && ((w>0&&h>0&&Math.abs(w-h)<=Math.max(w,h)*0.22&&w<=180) || /avatar|profile|userpic/i.test(cls+' '+alt))){
-                el.setAttribute('data-dot-avatar','1');
-              }
-              if(!visible) el.setAttribute('data-dot-hidden','1');
-            }
-            if(tag==='img' && !el.getAttribute('src')){
-              var lazy=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
-              if(!lazy){
-                var set=el.getAttribute('srcset')||'';
-                lazy=set.split(',')[0].trim().split(/\\s+/)[0];
-              }
-              if(lazy)el.setAttribute('src',lazy);
-            }
-            ['src','poster'].forEach(function(k){
-              var v=el.getAttribute(k);
-              if(v){try{el.setAttribute(k,new URL(v,location.href).href)}catch(e){}}
-            });
-          });
-          root.querySelectorAll('a[href]').forEach(function(a){
-            try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
-          });
+          if(!document.documentElement)return {t:'e',m:'Пустая страница'};
+          var fields=document.querySelectorAll('input,textarea,select');
+          for(var fi=0;fi<fields.length;fi++)fields[fi].setAttribute('data-dot-field-index',String(fi));
           var blocks=[], imageCount=0, candidates=document.body?document.body.querySelectorAll('h1,h2,h3,p,li,a,button,[role="button"],input,textarea,select,img,video,canvas,figure,article,section,div,span'):[], viewH=window.innerHeight||1920, viewW=window.innerWidth||1080;
           for(var bi=0;bi<candidates.length && blocks.length<40;bi++){
             var el=candidates[bi], tag=el.tagName.toLowerCase(), rect=el.getBoundingClientRect(), style=window.getComputedStyle(el);
@@ -386,7 +340,7 @@ class BridgeService : Service() {
             var actionable=tag==='a'||tag==='button'||el.getAttribute('role')==='button'||tag==='input'||tag==='textarea'||tag==='select';
             var media=tag==='img'||tag==='video'||tag==='canvas';
             if(!media&&!actionable&&!text)continue;
-            if(!media&&!actionable&&el.children.length && text.length>180)continue;
+            if(!media&&!actionable&&el.children.length)continue;
             if(media&&tag==='img'&&imageCount>=3)continue;
             var id=el.getAttribute('data-dot-block-id');
             if(!id){id='dot-'+bi+'-'+Math.floor(rect.left)+'-'+Math.floor(rect.top);el.setAttribute('data-dot-block-id',id);}
