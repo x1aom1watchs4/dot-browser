@@ -281,7 +281,21 @@ export default {
           const attrs = child.attrs || {}
           const label = attrs.value || 'ОТПРАВИТЬ'
           rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
-        } else if (child.tag === 'input' || child.tag === 'textarea' || child.tag === 'select') {
+        } else if (child.tag === 'select') {
+          const attrs = child.attrs || {}
+          const label = attrs.name || attrs.id || 'Страна'
+          const field = { name: attrs.name || '', id: attrs.id || '', index: Number(attrs['data-dot-field-index']), value: attrs.value || '', type: 'select' }
+          let foundOption = false
+          ;(child.children || []).forEach((option) => {
+            if (option.tag !== 'option') return
+            const value = (option.attrs || {}).value || dotEngine.collectText(option).trim()
+            const optionLabel = dotEngine.collectText(option).trim() || value
+            if (!optionLabel) return
+            foundOption = true
+            rows.push({ n: label + ': ' + optionLabel, u: '', h: false, select: true, field: field, selectValue: value, lines: this.glyphs(optionLabel, 19, 22, 'blue') })
+          })
+          if (!foundOption) rows.push({ n: label, u: '', h: false, input: true, field: field, lines: this.glyphs(label, 19, 22, 'blue') })
+        } else if (child.tag === 'input' || child.tag === 'textarea') {
           const attrs = child.attrs || {}
           const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
           const value = attrs.value || dotEngine.collectText(child) || ''
@@ -352,6 +366,11 @@ export default {
     if (it.action) {
       this.conn.send({ data: { t: 'a', u: this.pageUrl, index: it.actionIndex }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
+      return
+    }
+    if (it.select && it.field) {
+      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: it.field.name || '', id: it.field.id || '', index: it.field.index, v: it.selectValue, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.setStatus('ВЫБРАНО')
       return
     }
     if (it.input && it.field) {
