@@ -247,6 +247,24 @@ export default {
     if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
     if (d.t === 'p') this.displayPage(d)
     if (d.t === 'h') this.displayHtmlPage(d)
+    if (d.t === 'b') this.displayBlocks(d)
+  },
+  displayBlocks(d) {
+    this.pageUrl = d.url || this.pageUrl
+    const blocks = Array.isArray(d.blocks) ? d.blocks.slice(0, 40) : []
+    let images = 0
+    this.items = blocks.map((b) => {
+      const isImage = b.type === 'image' && b.src && images < 3
+      if (isImage) images++
+      const label = String(b.text || (b.tag === 'video' ? 'ВИДЕО' : b.tag === 'canvas' ? 'ГРАФИКА' : '')).slice(0, 120)
+      const lines = label ? this.makeLines(label, 25).slice(0, 3).map((line) => this.glyphs(line, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')) : null
+      return { id: String(b.id || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
+    }).filter((item) => item.lines || item.image)
+    this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace(/^https?:\\/\\//, '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
+    this.pageIcon = d.icon || ''
+    this.page = 0
+    this.refreshPage()
+    this.setStatus(this.items.length ? 'СТРАНИЦА' : 'НЕТ БЛОКОВ')
   },
   displayHtmlPage(d) {
     const parsed = dotEngine.parse(d.html || '', d.scripts || [], d.css || '')
@@ -386,7 +404,7 @@ export default {
   },
   pick(it) {
     if (it.action) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, index: it.actionIndex }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.setStatus('ОТКРЫВАЮ')
       return
     }
@@ -408,7 +426,10 @@ export default {
       this.setStatus('ОТПРАВЛЯЮ')
       return
     }
-    if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
+    if (it.id && it.u) {
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.setStatus('ОТКРЫВАЮ')
+    } else if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
     else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
   },
   prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
