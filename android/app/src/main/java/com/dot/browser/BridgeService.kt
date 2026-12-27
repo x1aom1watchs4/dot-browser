@@ -148,7 +148,9 @@ class BridgeService : Service() {
                 if (m.optBoolean("submit")) {
                     val values = JSONObject()
                     formValues.forEach { (key, value) -> values.put(key, value) }
-                    val payload = JSONObject().put("values", values).toString()
+                    val payload = JSONObject().put("values", values)
+                        .put("submitId", m.optString("submitId").take(120))
+                        .put("submitName", m.optString("submitName").take(120)).toString()
                     val js = """(function(p){
                       var values=p.values||{}, fields=document.querySelectorAll('input,textarea,select');
                       for(var i=0;i<fields.length;i++){
@@ -160,12 +162,12 @@ class BridgeService : Service() {
                           try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
                         }
                       }
-                      var form=document.querySelector('form');
-                      if(form){
-                        var submit=form.querySelector('button[type=submit],input[type=submit]');
-                        if(submit)submit.click();else if(form.requestSubmit)form.requestSubmit();else form.submit();
-                        return 'submitted';
-                      }
+                      var form=document.querySelector('form'), submit=null;
+                      if(p.submitId)submit=document.getElementById(p.submitId);
+                      if(!submit && p.submitName)submit=document.querySelector('[name="'+String(p.submitName).replace(/["\\\\]/g,'')+'"]');
+                      if(!submit && form)submit=form.querySelector('button[type=submit],input[type=submit]');
+                      if(submit){submit.click();return 'submitted';}
+                      if(form){if(form.requestSubmit)form.requestSubmit();else form.submit();return 'submitted';}
                       return 'no-form';
                     })($payload)"""
                     web.evaluateJavascript(js) { result ->
@@ -176,6 +178,7 @@ class BridgeService : Service() {
                 }
             }
             "p" -> {
+                formValues.clear()
                 val u = m.optString("u")
                 if (u.startsWith("https://") || u.startsWith("http://")) {
                     if (Uri.parse(u).host.equals("web.telegram.org", ignoreCase = true)) {
