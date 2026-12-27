@@ -138,16 +138,15 @@ class BridgeService : Service() {
                     error("Страница уже изменилась")
                     return
                 }
-                val index = m.optInt("index", -1)
-                if (index !in 0..100) return
-                val js = """(function(i){
-                  var list=document.querySelectorAll('[data-dot-action-index]');
-                  var el=null;
-                  for(var n=0;n<list.length;n++){if(Number(list[n].getAttribute('data-dot-action-index'))===i){el=list[n];break;}}
+                val blockId = m.optString("blockId").take(100)
+                if (blockId.isBlank()) return
+                val idLiteral = JSONObject.quote(blockId)
+                val js = """(function(id){
+                  var el=document.querySelector('[data-dot-block-id="'+id.replace(/["\\\\]/g,'')+'"]');
                   if(!el)return 'not-found';
                   el.click();
                   return 'clicked';
-                })($index)"""
+                })($idLiteral)"""
                 web.evaluateJavascript(js) { result ->
                     log(if (result?.contains("clicked") == true) "Нажатие передано странице" else "Элемент не найден")
                     main.postDelayed({ loadPage(current, false) }, 650)
