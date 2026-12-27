@@ -137,7 +137,7 @@ export default {
     if (this.activeFormField) {
       const field = this.activeFormField
       this.activeFormField = null
-      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: field.name || '', id: field.id || '', v: this.q, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: field.name || '', id: field.id || '', index: field.index, v: this.q, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
       this.mode = 'page'
       this.searchGlyphs = this.glyphs('НАЙТИ')
       this.setStatus('ПОЛЕ СОХРАНЕНО')
@@ -270,7 +270,11 @@ export default {
     const walk = (node) => {
       if (!node || !node.children) return
       node.children.forEach((child) => {
-        if (child.tag === '#text') {
+        if (child.attrs && child.attrs['data-dot-action-index'] !== undefined) {
+          const label = dotEngine.collectText(child).trim() || (child.attrs['aria-label'] || child.attrs.title || child.attrs.value || 'ОТКРЫТЬ')
+          const actionIndex = Number(child.attrs['data-dot-action-index'])
+          if (label && isFinite(actionIndex)) rows.push({ n: label, u: '', h: false, action: true, actionIndex: actionIndex, lines: this.glyphs(label, 19, 22, 'blue') })
+        } else if (child.tag === '#text') {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
         } else if (child.tag === 'input' && /^(submit|button)$/i.test((child.attrs || {}).type || '')) {
@@ -281,7 +285,7 @@ export default {
           const attrs = child.attrs || {}
           const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
           const value = attrs.value || dotEngine.collectText(child) || ''
-          rows.push({ n: label + (value ? ': ' + value : ''), u: '', h: false, input: true, field: { name: attrs.name || '', id: attrs.id || '', value: value, type: attrs.type || 'text' }, lines: this.glyphs(label + (value ? ': ' + value : ''), 19, 22, 'blue') })
+          rows.push({ n: label + (value ? ': ' + value : ''), u: '', h: false, input: true, field: { name: attrs.name || '', id: attrs.id || '', index: Number(attrs['data-dot-field-index']), value: value, type: attrs.type || 'text' }, lines: this.glyphs(label + (value ? ': ' + value : ''), 19, 22, 'blue') })
         } else if (child.tag === 'button') {
           const attrs = child.attrs || {}
           const label = dotEngine.collectText(child).trim() || 'Отправить'
@@ -345,6 +349,11 @@ export default {
     this.displayItems(this.history.map((n) => ({ n: n, h: true })))
   },
   pick(it) {
+    if (it.action) {
+      this.conn.send({ data: { t: 'a', u: this.pageUrl, index: it.actionIndex }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+      this.setStatus('ОТКРЫВАЮ')
+      return
+    }
     if (it.input && it.field) {
       this.activeFormField = it.field
       this.q = it.field.value || ''
