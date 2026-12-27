@@ -31,6 +31,7 @@ function collectText(node) {
 
 function setText(node, value) {
   const text = String(value == null ? '' : value).slice(0, LIMITS.text)
+  if (node.tag === '#text') { node.text = text; return }
   node.children = text ? [{ tag: '#text', text: text, children: [] }] : []
 }
 
@@ -88,7 +89,10 @@ function run(root, scripts) {
       return vm.createNativeFunction(fn)
     }
     function makeHandle(vm, nativeNode) {
+      const existing = nodeHandles.filter(function (entry) { return entry.node === nativeNode })[0]
+      if (existing) return existing.handle
       const handle = vm.createObjectProto(vm.OBJECT_PROTO)
+      nodeHandles.push({ handle: handle, node: nativeNode })
       const getter = function (read) {
         return makeNative(vm, function () { return read(nativeNode) })
       }
@@ -113,6 +117,19 @@ function run(root, scripts) {
       vm.setProperty(handle, 'getAttribute', makeNative(vm, function (name) {
         return nativeNode.attrs ? String(nativeNode.attrs[String(name)] || '') : ''
       }))
+      vm.setProperty(handle, 'appendChild', makeNative(vm, function (child) {
+        const entry = nodeHandles.filter(function (item) { return item.handle === child })[0]
+        if (!entry || !nativeNode.children) return null
+        nativeNode.children.push(entry.node)
+        return child
+      }))
+      vm.setProperty(handle, 'removeChild', makeNative(vm, function (child) {
+        const entry = nodeHandles.filter(function (item) { return item.handle === child })[0]
+        if (!entry || !nativeNode.children) return null
+        const index = nativeNode.children.indexOf(entry.node)
+        if (index >= 0) nativeNode.children.splice(index, 1)
+        return child
+      }))
       vm.setProperty(handle, 'setAttribute', makeNative(vm, function (name, value) {
         if (!nativeNode.attrs) nativeNode.attrs = {}
         const key = String(name).toLowerCase()
@@ -134,6 +151,9 @@ function run(root, scripts) {
         vm.setProperty(document, 'querySelector', vm.createNativeFunction(function (selector) {
           const node = findBySelector(root, selector)
           return node ? makeHandle(vm, node) : null
+        }))
+        vm.setProperty(document, 'createTextNode', vm.createNativeFunction(function (value) {
+          return makeHandle(vm, { tag: '#text', text: String(value || '').slice(0, LIMITS.text), children: [] })
         }))
         vm.setProperty(document, 'createElement', vm.createNativeFunction(function (tag) {
           const name = String(tag || 'div').toLowerCase()
