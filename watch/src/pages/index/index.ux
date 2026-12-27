@@ -25,7 +25,7 @@
     <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
       <div class="topbar">
         <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <image class="site-icon" if="{{mode === 'page' && /^data:image\\/(png|jpeg);base64,/i.test(pageIcon)}}" src="{{pageIcon}}"/>
+        <image class="site-icon" if="{{mode === 'page' && showPageIcon}}" src="{{pageIcon}}"/>
         <div class="site-heading" if="{{mode === 'page'}}"><image class="site-title-glyph" for="{{(i, glyph) in pageTitleGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
         <div class="status" else><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
       </div>
@@ -73,7 +73,7 @@ const ORDER = ['ru', 'en', 'num']
 const NAMES = { ru: 'RU', en: 'EN', num: '123' }
 const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›«»„“”‘’€£¥₽₹¢©®™✓✔✕×÷→←↑↓↵♥★☆●○•'
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', pageUrl: '', activeFormField: null, chunkTransfers: {} },
+  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', showPageIcon: false, pageUrl: '', activeFormField: null, chunkTransfers: {} },
   onInit() {
     this.layout()
     this.queryGlyphs = this.glyphs('ПОИСК')
@@ -286,6 +286,7 @@ export default {
     }
     this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace('https://', '').replace('http://', '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
+    this.showPageIcon = /^data:image\/(png|jpeg);base64,/i.test(this.pageIcon)
     this.page = 0
     this.refreshPage()
     this.setStatus(this.items.length ? 'СТРАНИЦА' : 'НЕТ БЛОКОВ')
@@ -402,6 +403,7 @@ export default {
     const title = String(d.title || d.url || 'САЙТ').replace(/^https?:\/\//, '').slice(0, 24)
     this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17, 'blue')
     this.pageIcon = d.icon || ''
+    this.showPageIcon = /^data:image\/(png|jpeg);base64,/i.test(this.pageIcon)
     this.page = 0
     this.refreshPage()
     if (rows.length) this.setStatus(parsed.stats.truncated ? 'ЧАСТИЧНО' : 'СТРАНИЦА')
