@@ -264,7 +264,7 @@ export default {
       d.links.slice(0, 18).forEach((link) => {
         const label = String(link.n || '').trim()
         const href = String(link.u || '')
-        if (label && /^https?:\\/\\//i.test(href)) addText(label, false, href)
+        if (label && (href.indexOf('https://') === 0 || href.indexOf('http://') === 0)) addText(label, false, href)
       })
     }
     if (!rows.length) {
