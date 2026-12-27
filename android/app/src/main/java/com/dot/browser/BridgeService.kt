@@ -320,6 +320,11 @@ class BridgeService : Service() {
     private fun loadPage(url: String, reload: Boolean = true) {
         val request = ++seq
         val js = """(function(){
+          if(!document.documentElement)return {t:'e',m:'Пустая страница'};
+          var title=document.title||location.hostname||'Сайт', icon='';
+          var iconNode=document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
+          if(iconNode&&iconNode.href)icon=iconNode.href;
+          if(!icon)icon=location.origin+'/favicon.ico';
           var fields=document.querySelectorAll('input,textarea,select');
           for(var fi=0;fi<fields.length;fi++){
             var el=fields[fi]; el.setAttribute('data-dot-field-index',String(fi));
@@ -329,7 +334,6 @@ class BridgeService : Service() {
           }
           var actions=document.querySelectorAll('a,button,input[type="submit"],input[type="button"],[role="button"],[role="option"],[aria-haspopup]');
           for(var ai=0;ai<actions.length && ai<100;ai++)actions[ai].setAttribute('data-dot-action-index',String(ai));
-          if(!document.documentElement)return {t:'e',m:'Пустая страница'};
           var fields=document.querySelectorAll('input,textarea,select');
           for(var fi=0;fi<fields.length;fi++)fields[fi].setAttribute('data-dot-field-index',String(fi));
           var blocks=[], imageCount=0, candidates=document.body?document.body.querySelectorAll('h1,h2,h3,p,li,a,button,[role="button"],input,textarea,select,img,video,canvas,figure,article,section,div,span'):[], viewH=window.innerHeight||1920, viewW=window.innerWidth||1080;
@@ -365,11 +369,12 @@ class BridgeService : Service() {
                 } else {
                     val textLength = result.optString("text").length
                     val htmlLength = result.optString("html").length
-                    if ((!result.optBoolean("ready") || textLength < 24) && attempt < 4) {
+                    val blockCount = result.optJSONArray("blocks")?.length() ?: 0
+                    if ((!result.optBoolean("ready") || (result.optString("t") == "h" && textLength < 24)) && attempt < 4) {
                         main.postDelayed({ extract(attempt + 1) }, 1400)
                     } else {
                         sendChunked(result)
-                        log("HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
+                        log(if (result.optString("t") == "b") "Передано блоков: $blockCount" else "HTML передан Dot Engine: " + (result.optString("title").ifBlank { url }) + " (" + htmlLength + " символов)")
                     }
                 }
             }
