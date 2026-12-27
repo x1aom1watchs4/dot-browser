@@ -87,6 +87,35 @@ class BridgeService : Service() {
             .addOnFailureListener { log("Не отправлено: ${it.message}") }
     }
 
+
+    // Keep interconnect packets small; the watch reassembles large page payloads.
+    private fun sendChunked(o: JSONObject) {
+        val payload = o.toString()
+        if (payload.length <= 2600) {
+            send(o)
+            return
+        }
+        val n = node ?: return
+        val id = ++transferId
+        val parts = ArrayList<String>()
+        var start = 0
+        while (start < payload.length) {
+            var end = minOf(start + 600, payload.length)
+            if (end < payload.length && end > start &&
+                Character.isHighSurrogate(payload[end - 1]) &&
+                Character.isLowSurrogate(payload[end])) end--
+            parts.add(payload.substring(start, end))
+            start = end
+        }
+        log("Передаю страницу частями: ${parts.size}")
+        parts.forEachIndexed { index, part ->
+            val packet = JSONObject().put("t", "chunk").put("id", id)
+                .put("i", index).put("n", parts.size).put("data", part)
+            Wearable.getMessageApi(this).sendMessage(n, packet.toString().toByteArray())
+                .addOnFailureListener { log("Ошибка передачи части ${index + 1}: ${it.message}") }
+        }
+    }
+
     private fun handle(msg: String) {
         val m = runCatching { JSONObject(msg) }.getOrNull() ?: return
         when (m.optString("t")) {
