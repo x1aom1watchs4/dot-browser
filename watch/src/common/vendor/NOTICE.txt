@@ -1,0 +1,13 @@
+Third-party JavaScript engine components
+
+JS-Interpreter
+Copyright 2013 Neil Fraser
+SPDX-License-Identifier: Apache-2.0
+Source: https://github.com/NeilFraser/JS-Interpreter
+
+Acorn JavaScript parser
+Copyright 2012 Marijn Haverbeke
+SPDX-License-Identifier: MIT
+Source: https://github.com/NeilFraser/JS-Interpreter/blob/master/acorn.js
+
+The full license texts are retained in the source headers and LICENSE files.
