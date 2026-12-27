@@ -166,6 +166,20 @@ class BridgeService : Service() {
                 if (m.has("v")) {
                     val key = if (name.isNotBlank()) name else if (fieldId.isNotBlank()) fieldId else if (fieldIndex in 0..100) "#$fieldIndex" else ""
                     if (key.isNotBlank()) formValues[key] = m.optString("v").take(256)
+                    if (fieldIndex in 0..100) {
+                        val valueLiteral = JSONObject.quote(m.optString("v").take(256))
+                        val setField = """(function(i,v){
+                          var fields=document.querySelectorAll('input,textarea,select'),el=null;
+                          for(var n=0;n<fields.length;n++){if(Number(fields[n].getAttribute('data-dot-field-index'))===i){el=fields[n];break;}}
+                          if(!el)return 'not-found';
+                          var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:(el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype);
+                          var descriptor=Object.getOwnPropertyDescriptor(proto,'value');
+                          if(descriptor&&descriptor.set)descriptor.set.call(el,v);else el.value=v;
+                          try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+                          return 'updated';
+                        })($fieldIndex,$valueLiteral)"""
+                        web.evaluateJavascript(setField, null)
+                    }
                     log("Поле формы заполнено на часах")
                 }
                 if (m.optBoolean("submit")) {
