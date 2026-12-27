@@ -213,6 +213,11 @@ class BridgeService : Service() {
           if(!icon)icon=location.origin+'/favicon.ico';
           var pageText=(document.body&&document.body.innerText||'').trim().slice(0,10000);
           var pageScripts=[];
+          var pageCss=[];
+          root.querySelectorAll('style').forEach(function(el){
+            var css=el.textContent||'';
+            if(css && pageCss.join('').length<8000) pageCss.push(css.slice(0,8000));
+          });
           root.querySelectorAll('script:not([src])').forEach(function(el){
             var code=el.textContent||'';
             if(code.trim() && pageScripts.length<8 && code.length<=4096) pageScripts.push(code);
@@ -236,7 +241,7 @@ class BridgeService : Service() {
           root.querySelectorAll('a[href]').forEach(function(a){
             try{a.setAttribute('href',new URL(a.getAttribute('href'),location.href).href)}catch(e){}
           });
-          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,scripts:pageScripts,ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
+          return {t:'h',url:location.href,title:title,icon:icon,text:pageText,scripts:pageScripts,css:pageCss.join('\\n').slice(0,8000),ready:(pageText.length>24||!!document.querySelector('body img')),html:root.outerHTML.slice(0,24000)};
         })()"""
         fun extract(attempt: Int = 0) {
             if (request != seq) return
