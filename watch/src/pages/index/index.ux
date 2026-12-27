@@ -31,7 +31,8 @@
       </div>
       <scroll class="content document-content" if="{{mode === 'page'}}" scroll-y="true" bounces="true">
         <div class="doc-row" for="{{(i, item) in items}}" onclick="pick(item)">
-          <image class="doc-image" if="{{item.image}}" src="{{item.image}}"/>
+          <image class="doc-avatar" if="{{item.image && item.avatar}}" src="{{item.image}}"/>
+          <image class="doc-image" if="{{item.image && !item.avatar}}" src="{{item.image}}"/>
           <div class="doc-text" if="{{item.lines}}">
             <image class="doc-glyph" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
           </div>
@@ -272,12 +273,16 @@ export default {
       node.children.forEach((child) => {
         if (child.tag === 'img' && child.attrs && child.attrs.src) {
           if (renderedImages < maxRenderedImages) {
-            rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
+            const parentText = dotEngine.collectText(node).replace(/\\s+/g, ' ').trim()
+            const label = (child.attrs.alt || parentText).slice(0, 90)
+            const isAvatar = child.attrs['data-dot-avatar'] === '1' || /avatar|profile|userpic/i.test(child.attrs.class || '')
+            rows.push({ image: child.attrs.src, avatar: isAvatar, n: label, u: '' , lines: label ? this.makeLines(label, 22).slice(0, 2).map((line) => this.glyphs(line, 18, 20, 'dark')) : null })
             renderedImages++
           }
         } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
           const label = dotEngine.collectText(child).trim()
           if (label) addText(label, false, child.attrs.href)
+          addLinksAndImages(child)
         } else {
           addLinksAndImages(child)
         }
@@ -290,6 +295,7 @@ export default {
           const label = dotEngine.collectText(child).trim() || (child.attrs['aria-label'] || child.attrs.title || child.attrs.value || 'ОТКРЫТЬ')
           const actionIndex = Number(child.attrs['data-dot-action-index'])
           if (label && isFinite(actionIndex)) rows.push({ n: label, u: '', h: false, action: true, actionIndex: actionIndex, lines: this.glyphs(label, 19, 22, 'blue') })
+          addLinksAndImages(child)
         } else if (child.tag === '#text') {
           const value = String(child.text || '').trim()
           if (value) addText(value, false, '')
@@ -440,10 +446,10 @@ export default {
 .back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
 .status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
 .content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; } .document-content { height: 340px; }
-.doc-row { width: 350px; min-height: 29px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
-.doc-text { width: 350px; height: 27px; flex-direction: row; align-items: center; }
+.doc-row { width: 350px; min-height: 42px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
+.doc-text { flex: 1; width: 300px; min-height: 27px; flex-direction: row; align-items: center; }
 .doc-glyph { height: 22px; margin-right: 0px; }
-.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; }
+.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; } .doc-avatar { width: 40px; height: 40px; margin: 2px 9px 2px 2px; object-fit: cover; border-radius: 20px; }
 .result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 21px; height: 24px; margin-right: 1px; }
 .result-domain { width: 344px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 15px; height: 17px; margin-right: 1px; }
 .pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
