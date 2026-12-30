@@ -1,61 +1,41 @@
 <template>
   <div class="root">
     <div class="screen" if="{{mode === 'kb'}}">
-      <div class="accent"></div>
-      <div class="query"><image class="inline-glyph" for="{{(i, glyph) in queryGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-      <div class="hint" onclick="showHistory"><image class="inline-glyph" for="{{(i, glyph) in historyLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-      <div class="quick-row">
-        <div class="pill quick" onclick="openTelegram"><image class="button-image" for="{{(i, glyph) in telegramGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <div class="pill quick" onclick="openGdz"><image class="button-image" for="{{(i, glyph) in gdzGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-      </div>
+      <text class="query">{{q || 'Поиск или адрес'}}</text>
+      <text class="hint" onclick="showHistory">История</text>
       <div class="keyboard-row" for="{{(i, row) in rows}}">
-        <div class="key" for="{{(j, key) in row}}" onclick="type(key.value)">
-          <image class="key-image" for="{{(k, glyph) in key.glyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
-        </div>
+        <div class="key" for="{{(j, key) in row}}" onclick="type(key)"><text class="keytext">{{key}}</text></div>
       </div>
       <div class="controls">
-        <div class="pill" onclick="lang"><image class="button-image" for="{{(i, glyph) in nextGlyph}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <div class="pill space" onclick="type(' ')">
-          <image class="button-image" for="{{(i, glyph) in spaceGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
-        </div>
-        <div class="pill" onclick="erase"><image class="button-image" for="{{(i, glyph) in eraseGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <text class="button" onclick="lang">{{language}}</text>
+        <text class="button space" onclick="type(' ')">Пробел</text>
+        <text class="button" onclick="erase">⌫</text>
       </div>
-      <div class="pill go" onclick="search"><image class="button-image" for="{{(i, glyph) in searchGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+      <div class="controls">
+        <text class="button go" onclick="search">{{fieldActive ? 'Готово' : 'Найти'}}</text>
+        <text class="button" onclick="back">Назад</text>
+      </div>
     </div>
-    <div class="screen {{mode === 'page' ? 'page-screen' : ''}}" else>
+    <div class="screen" else>
       <div class="topbar">
-        <div class="pill back" onclick="back"><image class="button-image" for="{{(i, glyph) in backGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <image class="site-icon" if="{{mode === 'page' && showPageIcon}}" src="{{pageIcon}}"/>
-        <div class="site-heading" if="{{mode === 'page'}}"><image class="site-title-glyph" for="{{(i, glyph) in pageTitleGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <div class="status" else><image class="inline-glyph" for="{{(i, glyph) in statusGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        <text class="button nav" onclick="back">‹</text>
+        <text class="title">{{title || 'Dot Browser'}}</text>
+        <text class="button nav" onclick="home">⌕</text>
       </div>
-      <scroll class="content document-content" if="{{mode === 'page'}}" scroll-y="true" bounces="true">
-        <div class="doc-row" for="{{(i, item) in items}}" onclick="pick(item)">
-          <image class="doc-avatar" if="{{item.image && item.avatar}}" src="{{item.image}}"/>
-          <image class="doc-image" if="{{item.image && !item.avatar}}" src="{{item.image}}"/>
-          <div class="doc-text" if="{{item.lines}}">
-            <text class="doc-native-text" if="{{item.n}}">{{item.n}}</text>
-            <image class="doc-glyph" if="{{!item.n}}" for="{{(j, glyph) in item.lines}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
+      <text class="status">{{status || (mode === 'page' ? pageLabel : 'Google / поиск')}}</text>
+      <list class="document" if="{{!busy}}" bounces="false" onscrollbottom="atEnd">
+        <list-item type="row" for="{{(i,item) in items}}">
+          <div class="docrow" onclick="pick(item)">
+            <image class="thumb" if="{{item.image}}" src="{{item.image}}"/>
+            <text class="{{item.cls}}">{{item.text}}</text>
           </div>
-        </div>
-      </scroll>
-      <div class="content" else>
-        <div class="result" for="{{(i, item) in visibleItems}}" onclick="pick(item)">
-          <div class="result-title heading-title" if="{{item.heading}}" for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="heading-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-          </div>
-          <div class="result-title" else for="{{(j, line) in item.lines}}">
-            <div class="glyph-line"><image class="result-glyph" for="{{(k, glyph) in line}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-          </div>
-          <div class="result-domain" if="{{item.domain}}">
-            <image class="domain-glyph" for="{{(k, glyph) in item.domainGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/>
-          </div>
-        </div>
-      </div>
-      <div class="pager" if="{{mode !== 'page'}}">
-        <div class="pill" onclick="prevPage"><image class="button-image" for="{{(i, glyph) in prevGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <div class="page-label"><image class="inline-glyph" for="{{(i, glyph) in pageLabel}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
-        <div class="pill" onclick="nextPage"><image class="button-image" for="{{(i, glyph) in nextPageGlyphs}}" src="{{glyph.src}}" style="width: {{glyph.w}}px; height: {{glyph.h}}px;"/></div>
+        </list-item>
+      </list>
+      <div class="waiting" else><text class="hint">{{status}}</text></div>
+      <div class="controls pager" if="{{mode === 'page'}}">
+        <text class="button nav" onclick="prev">‹</text>
+        <text class="indicator">{{pageLabel}}</text>
+        <text class="button nav" onclick="next">›</text>
       </div>
     </div>
   </div>
@@ -63,444 +43,121 @@
 <script>
 import interconnect from '@system.interconnect'
 import storage from '@system.storage'
-import dotEngine from '../../common/dot-engine'
-const L = {
-  ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбюъё'],
-  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-  num: ['1234567890', '.,?!:;()—–', '@#%&+-=*/_"\'']
-}
-const ORDER = ['ru', 'en', 'num']
-const NAMES = { ru: 'RU', en: 'EN', num: '123' }
-const SUPPORTED = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?;:()[]{}<>+-=*/\\_@#$%&\'"№…—–⌫‹›«»„“”‘’€£¥₽₹¢©®™✓✔✕×÷→←↑↓↵♥★☆●○•'
+const KEYS=[['йцукенгшщзх','фывапролджэ','ячсмитьбюъё'],['qwertyuiop','asdfghjkl','zxcvbnm'],['1234567890','.:/?!@#%&-','_+=,()[]']]
 export default {
-  private: { mode: 'kb', q: '', l: 0, rows: [], nextGlyph: '', queryGlyphs: [], historyLabel: [], telegramGlyphs: [], gdzGlyphs: [], spaceGlyphs: [], eraseGlyphs: [], searchGlyphs: [], backGlyphs: [], prevGlyphs: [], nextPageGlyphs: [], items: [], visibleItems: [], status: '', statusGlyphs: [], results: [], history: [], page: 0, pageLabel: [], pageTitleGlyphs: [], pageIcon: '', showPageIcon: false, pageUrl: '', activeFormField: null, chunkTransfers: {} },
-  onInit() {
-    this.layout()
-    this.queryGlyphs = this.glyphs('ПОИСК')
-    this.historyLabel = this.glyphs('ИСТОРИЯ')
-    this.telegramGlyphs = this.glyphs('TELEGRAM')
-    this.gdzGlyphs = this.glyphs('ГДЗ')
-    this.spaceGlyphs = this.glyphs('ПРОБЕЛ')
-    this.eraseGlyphs = this.glyphs('⌫')
-    this.searchGlyphs = this.glyphs('НАЙТИ')
-    this.backGlyphs = this.glyphs('НАЗАД')
-    this.pageTitleGlyphs = this.glyphs('САЙТ')
-    this.prevGlyphs = this.glyphs('‹')
-    this.nextPageGlyphs = this.glyphs('›')
-    this.conn = interconnect.instance()
-    this.conn.onmessage = (m) => this.receive(m.data)
-    storage.get({ key: 'h', success: (v) => { if (v) this.history = JSON.parse(v) } })
+  private:{mode:'kb',q:'',language:'RU',rows:[],items:[],title:'',status:'',busy:false,pageLabel:'',part:0,parts:1,fieldActive:false},
+  onInit(){
+    this.langIndex=0;this.history=[];this.trail=[];this.results=[];this.chunks={};this.pageUrl='';this.field=null;this.layout();
+    this.conn=interconnect.instance();
+    this.conn.onmessage=(m)=>this.receive(m.data);
+    storage.get({key:'h',success:(v)=>{try{this.history=JSON.parse(v)||[]}catch(e){this.history=[]}}});
   },
-  code(ch) {
-    if (SUPPORTED.indexOf(ch) < 0) ch = '•'
-    const n = ch.charCodeAt(0).toString(16).toUpperCase()
-    return ('0000' + n).slice(-4)
+  onDestroy(){clearTimeout(this.timer);this.chunks={};if(this.conn)this.conn.onmessage=null},
+  layout(){this.rows=KEYS[this.langIndex].map(s=>s.split(''));this.language=['RU','EN','123'][this.langIndex]},
+  lang(){this.langIndex=(this.langIndex+1)%3;this.layout()},
+  type(k){if(this.q.length<500)this.q+=k},
+  erase(){this.q=this.q.slice(0,-1)},
+  home(){this.cancel();this.mode='kb';this.field=null;this.fieldActive=false;this.q='';this.title='';this.items=[];this.trail=[];this.results=[]},
+  cancel(){clearTimeout(this.timer);this.busy=false;this.chunks={}},
+  request(data,mode){
+    if(this.busy)return;
+    this.mode=mode;this.busy=true;this.status='Загрузка…';this.chunks={};
+    clearTimeout(this.timer);this.timer=setTimeout(()=>{this.cancel();this.status='Нет ответа. Повторите.'},45000);
+    try{this.conn.send({data:data,fail:()=>{this.cancel();this.status='Нет связи с телефоном'}})}catch(e){this.cancel();this.status='Нет связи'}
   },
-  glyphs(s, boxW, boxH, tone) {
-    const widths = { ' ': 0.34, 'i': 0.28, 'l': 0.28, 'I': 0.32, 'j': 0.30, 'f': 0.36, 't': 0.38, 'r': 0.38, 'm': 0.88, 'w': 0.78, 'M': 0.86, 'W': 0.98, 'Ж': 0.92, 'Ш': 0.92, 'Щ': 0.94, 'М': 0.88, 'ж': 0.88, 'ш': 0.90, 'щ': 0.92, 'м': 0.82, 'ы': 0.78, 'ф': 0.78, 'ю': 0.86, 'ъ': 0.72, 'ы': 0.78, '№': 0.82, '.': 0.28, ',': 0.28, ':': 0.28, ';': 0.28, '!': 0.32, '|': 0.28, '(': 0.36, ')': 0.36, '[': 0.34, ']': 0.34, '-': 0.42, '_': 0.58 };
-    const w = boxW || 21, h = boxH || 24;
-    const source = String(s || '')
-    const chars = []
-    for (let i = 0; i < source.length; i++) {
-      let ch = source.charAt(i)
-      const cp = source.charCodeAt(i)
-      if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < source.length) {
-        const next = source.charCodeAt(i + 1)
-        if (next >= 0xDC00 && next <= 0xDFFF) {
-          chars.push('•')
-          i++
-          continue
-        }
-      }
-      if (SUPPORTED.indexOf(ch) < 0) ch = '•'
-      chars.push(ch)
+  search(){
+    if(this.fieldActive&&this.field){
+      const f=this.field;this.field=null;this.fieldActive=false;
+      this.request({t:'f',u:this.pageUrl,index:f.fieldIndex,id:f.fieldId,name:f.fieldName,v:this.q,submit:false},'page');return
     }
-    return chars.map((ch) => ({ src: (tone === 'blue' ? '/common/glyphs-blue/' : (tone === 'dark' ? '/common/glyphs-dark/' : '/common/glyphs/')) + this.code(ch) + '.png', w: Math.max(ch === ' ' ? 5 : 7, Math.round(w * (widths[ch] || 0.62))), h: h }));
+    const q=this.q.trim();if(!q)return;
+    this.history=[q].concat(this.history.filter(x=>x!==q)).slice(0,15);
+    storage.set({key:'h',value:JSON.stringify(this.history)});
+    this.trail=[];this.results=[];this.title='Поиск';this.items=[];
+    if(/^https?:\/\//i.test(q)||/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(q)){this.open(/^https?:\/\//i.test(q)?q:'https://'+q,false)}
+    else this.request({t:'s',q:q},'results')
   },
-  makeLines(s, width) {
-    const words = String(s || '').replace(/\s+/g, ' ').split(' ')
-    const lines = []
-    let line = ''
-    words.forEach((word) => {
-      if (word.length > width) {
-        if (line) { lines.push(line); line = '' }
-        while (word.length > width) { lines.push(word.slice(0, width)); word = word.slice(width) }
-      }
-      if (!word) return
-      if (line && (line.length + word.length + 1 > width)) { lines.push(line); line = word }
-      else line += (line ? ' ' : '') + word
-    })
-    if (line) lines.push(line)
-    return lines
-  },
-  layout() {
-    this.rows = L[ORDER[this.l]].map((s) => s.split('').map((ch) => ({ value: ch, glyphs: this.glyphs(ch, 28, 32) })))
-    this.nextGlyph = this.glyphs(NAMES[ORDER[this.l]])
-  },
-  lang() {
-    this.l = (this.l + 1) % 3
-    this.layout()
-    const english = this.l !== 0
-    this.historyLabel = this.glyphs(english ? 'HISTORY' : 'ИСТОРИЯ')
-    this.spaceGlyphs = this.glyphs(english ? 'SPACE' : 'ПРОБЕЛ')
-    this.searchGlyphs = this.glyphs(english ? 'SEARCH' : 'НАЙТИ')
-    this.backGlyphs = this.glyphs(english ? 'BACK' : 'НАЗАД')
-    if (!this.q) this.queryGlyphs = this.glyphs(english ? 'SEARCH' : 'ПОИСК')
-  },
-  openTelegram() { this.send({ t: 'p', u: 'https://web.telegram.org/' }, 'page') },
-  openGdz() { this.send({ t: 'p', u: 'https://gdz.ru/' }, 'page') },
-  type(k) { this.q += k; this.queryGlyphs = this.glyphs(this.q) },
-  erase() { this.q = this.q.slice(0, -1); this.queryGlyphs = this.glyphs(this.q || (this.l === 1 ? 'SEARCH' : 'ПОИСК')) },
-  search() {
-    if (this.activeFormField) {
-      const field = this.activeFormField
-      this.activeFormField = null
-      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: field.name || '', id: field.id || '', index: field.index, v: this.q, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
-      this.mode = 'page'
-      this.searchGlyphs = this.glyphs('НАЙТИ')
-      this.setStatus('ПОЛЕ СОХРАНЕНО')
+  showHistory(){this.cancel();this.mode='history';this.title='История';this.status='';this.items=this.history.map(q=>({text:q,cls:'link',history:true}))},
+  receive(raw){
+    let d;try{d=typeof raw==='string'?JSON.parse(raw):raw}catch(e){return}
+    if(!d||!this.busy)return;
+    if(d.t==='chunk'){
+      const id=String(d.id),n=Number(d.n),i=Number(d.i);
+      if(!Number.isInteger(n)||n<1||n>120||!Number.isInteger(i)||i<0||i>=n)return;
+      if(!this.chunks[id]){this.chunks={};this.chunks[id]={n:n,p:[],count:0}}
+      const c=this.chunks[id];if(c.n!==n||typeof d.data!=='string'||d.data.length>600)return;
+      if(typeof c.p[i]!=='string'){c.p[i]=d.data;c.count++}
+      if(c.count===n){const payload=c.p.join('');this.chunks={};this.receive(payload)}
       return
     }
-    const q = this.q.trim()
-    if (!q) return
-    this.history = [q].concat(this.history.filter((x) => x !== q)).slice(0, 15)
-    storage.set({ key: 'h', value: JSON.stringify(this.history) })
-    this.results = []
-    this.page = 0
-    this.send({ t: 's', q: q }, 'results')
+    if(d.t==='s'&&this.mode!=='results'||d.t==='b'&&this.mode!=='page')return;
+    this.cancel();this.status='';
+    if(d.t==='e'){this.status=String(d.m||'Ошибка');return}
+    if(d.t==='s'){
+      this.results=(d.items||[]).map(x=>({text:String(x.n||'')+'\n'+String(x.u||'').split('/')[2],u:x.u,cls:'link'}));this.items=this.results;this.title='Результаты';return
+    }
+    if(d.t==='b'){
+      this.pageUrl=d.url||this.pageUrl;this.title=String(d.title||'Сайт').slice(0,90);
+      this.part=Number(d.part)||0;this.parts=Number(d.parts)||1;
+      this.pageLabel=(this.part+1)+' / '+this.parts;
+      if(d.limited)this.status='Очень длинная страница: ограничена';
+      this.items=(d.blocks||[]).slice(0,18).map(b=>({
+        text:String(b.text||''),cls:/^h[1-6]$/.test(b.tag)?'heading':b.type==='link'||b.type==='control'||b.type==='field'?'link':'bodytext',
+        image:b.type==='image'&&/^data:image\/jpeg;base64,/i.test(b.src||'')?b.src:'',
+        u:b.href||'',id:b.id||'',type:b.type,tag:b.tag,actionIndex:b.actionIndex,fieldIndex:b.fieldIndex,fieldId:b.fieldId,fieldName:b.fieldName,value:b.value
+      })).filter(x=>x.text||x.image);
+    }
   },
-  send(data, mode) {
-    this.mode = mode
-    this.items = []
-    this.visibleItems = []
-    this.setStatus('ЗАГРУЗКА')
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.setStatus('НЕТ ОТВЕТА'), 35000)
-    this.conn.send({ data: data, fail: () => this.setStatus('НЕТ СВЯЗИ') })
+  open(url,remember){
+    if(this.busy||!/^https?:\/\//i.test(url||''))return;
+    if(remember&&this.pageUrl){this.trail.push({url:this.pageUrl,part:this.part});if(this.trail.length>20)this.trail.shift()}
+    this.title='Сайт';this.pageUrl=url;this.part=0;this.parts=1;this.pageLabel='';this.items=[];this.request({t:'p',u:url},'page')
   },
-  setStatus(s) { this.status = s; this.statusGlyphs = this.glyphs(s) },
-  displayItems(items) {
-    if (this.mode === 'page') {
-      const text = items && items[0] ? items[0].n : '?'
-      const lines = this.makeLines(text, 14)
-      this.items = []
-      for (let i = 0; i < lines.length; i += 5) this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5).map((line) => this.glyphs(line)) })
-    } else {
-      this.items = (items || []).map((it) => {
-        const title = String(it.n || '?').slice(0, 84)
-        const url = String(it.u || '')
-        const domain = url.split('://').pop().split('/')[0].slice(0, 34)
-        return { n: title, u: url, h: !!it.h, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 2).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) }
-      })
-    }
-    this.page = 0
-    this.refreshPage()
+  pick(it){
+    if(this.busy)return;
+    if(it.history){this.q=it.text;this.search();return}
+    if(it.u){this.open(it.u,this.mode==='page');return}
+    if(it.type==='field'){this.field=it;this.fieldActive=true;this.q=it.value||'';this.mode='kb';return}
+    if(it.type==='control'){this.request({t:'a',u:this.pageUrl,blockId:it.id,actionIndex:it.actionIndex,actionLabel:it.text,actionTag:it.tag},'page')}
   },
-  refreshPage() {
-    const size = 2
-    this.visibleItems = this.items.slice(this.page * size, this.page * size + size)
-    this.pageLabel = this.glyphs((this.page + 1) + '/' + Math.max(1, Math.ceil(this.items.length / size)))
-  },
-  receive(raw) {
-    const d = typeof raw === 'string' ? JSON.parse(raw) : raw
-    if (d.t === 'chunk') {
-      const id = String(d.id)
-      if (!this.chunkTransfers[id]) {
-        if (Object.keys(this.chunkTransfers).length >= 2 || Number(d.n) < 1 || Number(d.n) > 120) {
-          this.setStatus('ПЕРЕДАЧА СЛИШКОМ БОЛЬШАЯ')
-          return
-        }
-        this.chunkTransfers[id] = { total: Number(d.n), parts: [], received: 0 }
-      }
-      const transfer = this.chunkTransfers[id]
-      const index = Number(d.i)
-      if (transfer.total !== Number(d.n) || index < 0 || index >= transfer.total) {
-        delete this.chunkTransfers[id]
-        this.setStatus('ОШИБКА ПЕРЕДАЧИ')
-        return
-      }
-      if (typeof transfer.parts[index] !== 'string') {
-        transfer.parts[index] = String(d.data || '')
-        transfer.received++
-      }
-      if (transfer.received === transfer.total) {
-        const payload = transfer.parts.join('')
-        delete this.chunkTransfers[id]
-        try { this.receive(JSON.parse(payload)) }
-        catch (e) { this.setStatus('ПОВРЕЖДЁННЫЕ ДАННЫЕ') }
-      }
-      return
-    }
-    if (this.mode === 'kb' || this.mode === 'history') return
-    if ((d.t === 's' && this.mode !== 'results') || (d.t === 'p' && this.mode !== 'page')) return
-    clearTimeout(this.timer)
-    if (d.t === 'e') {
-      if (/проверьте телефон|google требует ручную проверку/i.test(d.m || '')) {
-        this.setStatus('ПРОВЕРЬТЕ ТЕЛЕФОН')
-        const help = 'Откройте Dot Browser на телефоне. Завершите проверку Google и нажмите ГОТОВО — ПОВТОРИТЬ ПОИСК.'
-        const lines = this.makeLines(help, 42)
-        this.items = []
-        for (let i = 0; i < lines.length; i += 5) {
-          this.items.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 5).map((line) => this.glyphs(line)) })
-        }
-        this.page = 0
-        this.refreshPage()
-      } else {
-        this.setStatus(d.m || 'ОШИБКА')
-      }
-      return
-    }
-    this.setStatus('')
-    if (d.t === 's') { this.results = d.items || []; this.displayItems(this.results) }
-    if (d.t === 'p') this.displayPage(d)
-    if (d.t === 'h') this.displayHtmlPage(d)
-    if (d.t === 'b') this.displayBlocks(d)
-  },
-  displayBlocks(d) {
-    this.pageUrl = d.url || this.pageUrl
-    const blocks = Array.isArray(d.blocks) ? d.blocks.slice(0, 40) : []
-    let images = 0
-    let glyphBudget = 360
-    this.items = blocks.map((b) => {
-      // Remote URLs cannot be loaded reliably by Vela <image>. Only render images
-      // after the phone bridge supplies a self-contained JPEG data URI thumbnail.
-      const isImage = b.type === 'image' && /^data:image\/jpeg;base64,/i.test(String(b.src || '')) && images < 3
-      if (isImage) images++
-      const label = String(b.text || (b.tag === 'video' ? 'ВИДЕО' : b.tag === 'canvas' ? 'ГРАФИКА' : '')).slice(0, 48)
-      let lines = null
-      if (label && glyphBudget > 0) {
-        lines = this.makeLines(label, 18).slice(0, 2).map((line) => {
-          const clipped = line.slice(0, glyphBudget)
-          glyphBudget -= clipped.length
-          return this.glyphs(clipped, 18, 20, b.type === 'control' || b.href ? 'blue' : 'dark')
-        }).filter((line) => line.length)
-      }
-      const isLink = !!(b.href || b.type === 'control' || b.type === 'link');
-      return { n: isLink ? '' : label, id: String(b.id || ''), actionIndex: Number.isFinite(Number(b.actionIndex)) ? Number(b.actionIndex) : -1, actionLabel: String(b.actionLabel || b.text || ''), actionTag: String(b.actionTag || b.tag || ''), type: b.type || 'text', x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || 0, h: Number(b.h) || 0, color: b.color || '', bg: b.bg || '', u: b.href || '', action: b.type === 'control', image: isImage ? b.src : '', lines: lines }
-    }).filter((item) => item.lines && item.lines.length || item.image)
-    // Keep a readable page even when the source DOM contains only unsupported SPA nodes.
-    if (!this.items.length && d.text) {
-      this.items = this.makeLines(String(d.text).slice(0, 2400), 28).slice(0, 40).map((line) => ({
-        n: line, u: '', h: false, type: 'text', lines: this.glyphs(line, 18, 20, 'dark')
-      }))
-    }
-    this.pageTitleGlyphs = this.glyphs(String(d.title || 'САЙТ').replace('https://', '').replace('http://', '').slice(0, 24).toUpperCase(), 15, 17, 'blue')
-    this.pageIcon = d.icon || ''
-    this.showPageIcon = /^data:image\/(png|jpeg);base64,/i.test(this.pageIcon)
-    this.page = 0
-    this.refreshPage()
-    this.setStatus(this.items.length ? 'СТРАНИЦА' : 'НЕТ БЛОКОВ')
-  },
-  displayHtmlPage(d) {
-    const parsed = dotEngine.parse(d.html || '', d.scripts || [], d.css || '')
-    const rows = []
-    this.pageUrl = d.url || this.pageUrl
-    // Vela renders each glyph as a separate PNG image. Bound the total number
-    // of generated text rows so complex pages cannot flood the watch UI.
-    let renderedLines = 0
-    const maxRenderedLines = 36
-    let renderedImages = 0
-    const maxRenderedImages = 3
-    const addText = (text, heading, url) => {
-      const value = String(text || '').replace(/\s+/g, ' ').trim()
-      if (!value || renderedLines >= maxRenderedLines) return
-      const max = heading ? 25 : 28
-      const lines = this.makeLines(value, max).slice(0, Math.min(5, maxRenderedLines - renderedLines))
-      lines.forEach((line) => {
-        rows.push({ n: value, u: url || '', h: !!heading, lines: this.glyphs(line, heading ? 23 : 19, heading ? 26 : 22, url ? 'blue' : 'dark') })
-        renderedLines++
-      })
-    }
-    const addLinksAndImages = (node) => {
-      if (!node || !node.children) return
-      node.children.forEach((child) => {
-        if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          if (/^data:image\/jpeg;base64,/i.test(String(child.attrs.src)) && renderedImages < maxRenderedImages) {
-            const parentText = dotEngine.collectText(node).replace(/\\s+/g, ' ').trim()
-            const label = (child.attrs.alt || parentText).slice(0, 90)
-            const isAvatar = child.attrs['data-dot-avatar'] === '1' || /avatar|profile|userpic/i.test(child.attrs.class || '')
-            rows.push({ image: child.attrs.src, avatar: isAvatar, n: label, u: '' , lines: label ? this.makeLines(label, 22).slice(0, 2).map((line) => this.glyphs(line, 18, 20, 'dark')) : null })
-            renderedImages++
-          }
-        } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
-          const label = dotEngine.collectText(child).trim()
-          if (label) addText(label, false, child.attrs.href)
-          addLinksAndImages(child)
-        } else {
-          addLinksAndImages(child)
-        }
-      })
-    }
-    const walk = (node) => {
-      if (!node || !node.children) return
-      node.children.forEach((child) => {
-        if (child.attrs && child.attrs['data-dot-action-index'] !== undefined) {
-          const label = dotEngine.collectText(child).trim() || (child.attrs['aria-label'] || child.attrs.title || child.attrs.value || 'ОТКРЫТЬ')
-          const actionIndex = Number(child.attrs['data-dot-action-index'])
-          if (label && isFinite(actionIndex)) rows.push({ n: label, u: '', h: false, action: true, actionIndex: actionIndex, actionLabel: label, actionTag: child.tag || '', lines: this.glyphs(label, 19, 22, 'blue') })
-          addLinksAndImages(child)
-        } else if (child.tag === '#text') {
-          const value = String(child.text || '').trim()
-          if (value) addText(value, false, '')
-        } else if (child.tag === 'input' && /^(submit|button)$/i.test((child.attrs || {}).type || '')) {
-          const attrs = child.attrs || {}
-          const label = attrs.value || 'ОТПРАВИТЬ'
-          rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
-        } else if (child.tag === 'select') {
-          const attrs = child.attrs || {}
-          const label = attrs.name || attrs.id || 'Страна'
-          const field = { name: attrs.name || '', id: attrs.id || '', index: Number(attrs['data-dot-field-index']), value: attrs.value || '', type: 'select' }
-          let foundOption = false
-          ;(child.children || []).forEach((option) => {
-            if (option.tag !== 'option') return
-            const value = (option.attrs || {}).value || dotEngine.collectText(option).trim()
-            const optionLabel = dotEngine.collectText(option).trim() || value
-            if (!optionLabel) return
-            foundOption = true
-            rows.push({ n: label + ': ' + optionLabel, u: '', h: false, select: true, field: field, selectValue: value, lines: this.glyphs(optionLabel, 19, 22, 'blue') })
-          })
-          if (!foundOption) rows.push({ n: label, u: '', h: false, input: true, field: field, lines: this.glyphs(label, 19, 22, 'blue') })
-        } else if (child.tag === 'input' || child.tag === 'textarea') {
-          const attrs = child.attrs || {}
-          const label = attrs.placeholder || attrs.name || attrs.id || 'Поле ввода'
-          const value = attrs.value || dotEngine.collectText(child) || ''
-          rows.push({ n: label + (value ? ': ' + value : ''), u: '', h: false, input: true, field: { name: attrs.name || '', id: attrs.id || '', index: Number(attrs['data-dot-field-index']), value: value, type: attrs.type || 'text' }, lines: this.glyphs(label + (value ? ': ' + value : ''), 19, 22, 'blue') })
-        } else if (child.tag === 'button') {
-          const attrs = child.attrs || {}
-          const label = dotEngine.collectText(child).trim() || 'Отправить'
-          rows.push({ n: label, u: '', h: false, submit: true, submitId: attrs.id || '', submitName: attrs.name || '', lines: this.glyphs(label, 19, 22, 'blue') })
-        } else if (child.tag === 'img' && child.attrs && child.attrs.src) {
-          if (/^data:image\/jpeg;base64,/i.test(String(child.attrs.src)) && renderedImages < maxRenderedImages) {
-            rows.push({ image: child.attrs.src, n: child.attrs.alt || '', u: '' })
-            renderedImages++
-          }
-        } else if (child.tag === 'a' && child.attrs && child.attrs.href) {
-          const label = dotEngine.collectText(child).trim()
-          if (label) addText(label, false, child.attrs.href)
-        } else if (/^(h[1-6]|p|li|figcaption|blockquote|pre)$/.test(child.tag)) {
-          const label = dotEngine.collectText(child).trim()
-          if (label) addText(label, /^h[1-3]$/.test(child.tag), '')
-          addLinksAndImages(child)
-        } else {
-          walk(child)
-        }
-      })
-    }
-    walk(parsed.tree)
-    if (!rows.length && d.text) {
-      this.makeLines(d.text, 28).slice(0, 100).forEach((line) => addText(line, false, ''))
-    }
-    if (!rows.length) {
-      this.setStatus('НЕТ ТЕКСТА СТРАНИЦЫ')
-      const fallback = d.text ? String(d.text).slice(0, 2400) : 'Сайт не передал содержимое. Возможно, страница загружается динамически или блокирует чтение.'
-      this.items = this.makeLines(fallback, 28).slice(0, 40).map((line) => ({
-        n: line, u: '', h: false, lines: this.glyphs(line, 19, 22, 'dark')
-      }))
-      if (!this.items.length) this.items = [{ n: '', u: '', h: false, lines: this.glyphs('НЕТ СОДЕРЖИМОГО СТРАНИЦЫ', 18, 21, 'dark') }]
-    } else {
-      this.items = rows.slice(0, 40)
-    }
-    const title = String(d.title || d.url || 'САЙТ').replace(/^https?:\/\//, '').slice(0, 24)
-    this.pageTitleGlyphs = this.glyphs(title.toUpperCase(), 15, 17, 'blue')
-    this.pageIcon = d.icon || ''
-    this.showPageIcon = /^data:image\/(png|jpeg);base64,/i.test(this.pageIcon)
-    this.page = 0
-    this.refreshPage()
-    if (rows.length) this.setStatus(parsed.stats.truncated ? 'ЧАСТИЧНО' : 'СТРАНИЦА')
-  },
-  displayPage(d) {
-    const lines = this.makeLines(d.text || '?', 14)
-    const cards = []
-    for (let i = 0; i < lines.length; i += 2) cards.push({ n: '', u: '', h: false, lines: lines.slice(i, i + 2).map((line) => this.glyphs(line)) })
-    ;(d.items || []).forEach((it) => {
-      const title = String(it.n || '').trim()
-      const url = String(it.u || '')
-      if (!title || !url) return
-      const domain = url.split('://').pop().split('/')[0]
-      cards.push({ n: title, u: url, h: false, domain: domain.slice(0, 19), lines: this.makeLines(title, 14).slice(0, 5).map((line) => this.glyphs(line)), domainGlyphs: this.glyphs(domain.slice(0, 19), 15, 17) })
-    })
-    this.items = cards
-    this.page = 0
-    this.refreshPage()
-  },
-  showHistory() {
-    this.mode = 'history'
-    this.setStatus('ИСТОРИЯ')
-    this.displayItems(this.history.map((n) => ({ n: n, h: true })))
-  },
-  pick(it) {
-    if (it.action) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1, actionLabel: it.actionLabel || it.n || '', actionTag: it.actionTag || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
-      this.setStatus('ОТКРЫВАЮ')
-      return
-    }
-    if (it.select && it.field) {
-      this.conn.send({ data: { t: 'f', u: this.pageUrl, name: it.field.name || '', id: it.field.id || '', index: it.field.index, v: it.selectValue, submit: false }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
-      this.setStatus('ВЫБРАНО')
-      return
-    }
-    if (it.input && it.field) {
-      this.activeFormField = it.field
-      this.q = it.field.value || ''
-      this.queryGlyphs = this.glyphs(this.q || (it.field.type === 'tel' || it.field.type === 'number' ? 'НОМЕР' : 'ВВОД'))
-      this.searchGlyphs = this.glyphs('ГОТОВО')
-      this.mode = 'kb'
-      return
-    }
-    if (it.submit) {
-      this.conn.send({ data: { t: 'f', u: this.pageUrl, submit: true, submitId: it.submitId || '', submitName: it.submitName || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
-      this.setStatus('ОТПРАВЛЯЮ')
-      return
-    }
-    if (it.id && it.u) {
-      this.conn.send({ data: { t: 'a', u: this.pageUrl, blockId: it.id || '', actionIndex: Number.isFinite(Number(it.actionIndex)) ? Number(it.actionIndex) : -1, actionLabel: it.actionLabel || it.n || '', actionTag: it.actionTag || '' }, fail: () => this.setStatus('НЕТ СВЯЗИ') })
-      this.setStatus('ОТКРЫВАЮ')
-    } else if (it.h) { this.q = it.n; this.queryGlyphs = this.glyphs(this.q); this.search() }
-    else if (it.u) this.send({ t: 'p', u: it.u }, 'page')
-  },
-  prevPage() { if (this.page > 0) { this.page--; this.refreshPage() } },
-  nextPage() { const size = 9; if ((this.page + 1) * size < this.items.length) { this.page++; this.refreshPage() } },
-  back() {
-    clearTimeout(this.timer)
-    if (this.mode === 'kb' && this.activeFormField) {
-      this.activeFormField = null
-      this.searchGlyphs = this.glyphs('НАЙТИ')
-      this.mode = 'page'
-      return
-    }
-    if (this.mode === 'page') { if (this.results.length) { this.mode = 'results'; this.displayItems(this.results) } else { this.mode = 'kb' } this.setStatus('') }
-    else this.mode = 'kb'
+  window(i){if(!this.busy&&i>=0&&i<this.parts)this.request({t:'window',u:this.pageUrl,part:i},'page')},
+  prev(){this.window(this.part-1)},
+  next(){this.window(this.part+1)},
+  atEnd(){if(this.mode==='page'&&!this.busy&&this.part+1<this.parts)this.status='Следующая часть: нажмите ›'},
+  back(){
+    if(this.mode==='kb'&&this.fieldActive){this.field=null;this.fieldActive=false;this.mode='page';return}
+    if(this.busy){this.cancel();this.status='Отменено';return}
+    if(this.mode==='page'&&this.trail.length){const p=this.trail.pop();this.open(p.url,false);return}
+    if(this.mode==='page'&&this.results.length){this.mode='results';this.title='Результаты';this.items=this.results;this.status='';return}
+    this.home()
   }
 }
 </script>
 <style>
+@font-face { font-family: ru; src: url('/common/ru.ttf'); }
+text { font-family: ru; color: #eaf3ff; font-size: 20px; }
 .root { width: 466px; height: 466px; background-color: #0b1018; border-radius: 233px; overflow: hidden; }
 .screen { width: 466px; height: 466px; flex-direction: column; align-items: center; background-color: #0b1018; }
-.accent { width: 1px; height: 1px; margin-top: 8px; background-color: #0b1018; }
-.query { width: 356px; height: 40px; margin-top: 4px; border: 2px solid #6688b7; border-radius: 20px; background-color: #1b2635; flex-direction: row; align-items: center; justify-content: center; }
-.hint { height: 20px; margin-top: 3px; margin-bottom: 3px; flex-direction: row; align-items: center; justify-content: center; }
-.quick-row { height: 38px; flex-direction: row; justify-content: center; margin-bottom: 4px; }
-.quick { min-width: 126px; height: 36px; border-radius: 18px; background-color: #1d3552; border: 1px solid #527fb8; }
-.keyboard-row { height: 44px; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.key { width: 36px; height: 42px; margin: 0 1px; border: 1px solid #50627a; border-radius: 12px; background-color: #202b3a; align-items: center; justify-content: center; }
-.key-image { width: 28px; height: 32px; }
-.controls { height: 42px; flex-direction: row; justify-content: center; margin-top: 3px; }
-.pill { min-width: 46px; height: 40px; border: 1px solid #526782; border-radius: 14px; background-color: #202c3b; flex-direction: row; align-items: center; justify-content: center; margin: 0 3px; }
-.button-image { width: 24px; height: 28px; margin: 0 1px; } .inline-glyph { width: 19px; height: 22px; margin: 0 1px; }
-.space { width: 138px; }
-.go { width: 156px; height: 42px; border-color: #83aee6; background-color: #315f98; margin-top: 6px; }
-.topbar { width: 390px; height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 20px; } .page-screen { background-color: #ffffff; } .page-screen .content { background-color: #ffffff; } .page-screen .back { background-color: #f1f3f4; border-color: #dadce0; } .site-icon { width: 26px; height: 26px; margin: 0 7px; border-radius: 6px; } .site-heading { flex: 1; height: 28px; flex-direction: row; align-items: center; overflow: hidden; } .site-title-glyph { height: 17px; margin-right: 0px; }
-.back { width: 108px; height: 42px; border: 1px solid #526782; border-radius: 15px; background-color: #202c3b; align-items: center; justify-content: center; }
-.status { flex: 1; height: 24px; flex-direction: row; align-items: center; justify-content: center; }
-.content { width: 366px; height: 292px; flex-direction: column; overflow: hidden; padding: 4px 8px; } .document-content { height: 340px; }
-.doc-row { width: 350px; min-height: 42px; flex-direction: row; align-items: center; justify-content: flex-start; background-color: #ffffff; }
-.doc-text { flex: 1; width: 300px; min-height: 27px; flex-direction: row; align-items: center; } .doc-native-text { color: #202124; font-size: 17px; lines: 2; }
-.doc-glyph { height: 22px; margin-right: 0px; }
-.doc-image { width: 112px; height: 72px; margin: 4px 0px; object-fit: contain; border-radius: 7px; } .doc-avatar { width: 40px; height: 40px; margin: 2px 9px 2px 2px; object-fit: cover; border-radius: 20px; }
-.result-title { width: 344px; height: 29px; flex-direction: row; align-items: center; } .glyph-line { height: 28px; flex-direction: row; align-items: center; } .result-glyph { width: 21px; height: 24px; margin-right: 1px; }
-.result-domain { width: 344px; height: 20px; flex-direction: row; align-items: center; } .domain-glyph { width: 15px; height: 17px; margin-right: 1px; }
-.pager { width: 300px; height: 48px; flex-direction: row; align-items: center; justify-content: space-around; margin-top: 4px; }
-.page-image { width: 104px; height: 68px; margin-bottom: 4px; object-fit: contain; border-radius: 8px; }
-.heading-title { height: 34px; } .heading-glyph { width: 25px; height: 28px; margin-right: 1px; }
-.page-label { height: 20px; flex-direction: row; align-items: center; justify-content: center; }
+.query { width: 350px; height: 52px; margin-top: 40px; border-radius: 20px; background-color: #1b2635; text-align: center; lines: 2; font-size: 20px; }
+.hint { color: #a7bddb; font-size: 18px; text-align: center; margin: 6px; }
+.keyboard-row { height: 45px; flex-direction: row; justify-content: center; }
+.key { width: 36px; height: 42px; margin: 0 1px; border-radius: 10px; background-color: #202b3a; align-items: center; justify-content: center; }
+.keytext { font-size: 23px; text-align: center; }
+.controls { height: 48px; flex-direction: row; align-items: center; justify-content: center; }
+.button { height: 42px; min-width: 46px; padding: 0 12px; border-radius: 14px; background-color: #23364e; text-align: center; margin: 0 4px; font-size: 20px; }
+.space { width: 124px; }
+.go { width: 145px; background-color: #315f98; }
+.topbar { width: 340px; height: 48px; margin-top: 23px; flex-direction: row; align-items: center; }
+.nav { width: 48px; padding: 0; font-size: 26px; }
+.title { flex: 1; font-size: 19px; lines: 2; text-align: center; }
+.status { width: 340px; height: 29px; font-size: 15px; color: #9dcaff; text-align: center; lines: 1; }
+.document { width: 386px; height: 304px; flex-direction: column; background-color: #ffffff; border-radius: 12px; }
+.docrow { width: 386px; flex-direction: column; padding: 8px 14px; border-bottom-width: 1px; border-bottom-color: #e7ebf0; }
+.bodytext { width: 358px; font-size: 20px; color: #202124; }
+.heading { width: 358px; font-size: 25px; color: #182b44; font-weight: bold; }
+.link { width: 358px; font-size: 20px; color: #1558ac; }
+.thumb { width: 180px; height: 104px; object-fit: contain; margin: 4px; }
+.waiting { width: 350px; height: 304px; align-items: center; justify-content: center; }
+.indicator { width: 130px; font-size: 18px; text-align: center; }
+.pager { height: 48px; }
 </style>
